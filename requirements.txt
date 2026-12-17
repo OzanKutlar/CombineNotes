@@ -1,0 +1,2 @@
+# CombineNotes offline desktop app: zero web server or HTTP client dependencies.
+PySide6>=6.5

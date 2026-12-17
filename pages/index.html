@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1d2021">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' app://notes; script-src 'self' 'unsafe-inline' app://notes; style-src 'self' 'unsafe-inline' app://notes; img-src 'self' app://notes data: blob:; font-src 'self' app://notes data:; media-src 'self' app://notes; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
+    <title>CombineNotes (Offline)</title>
+    <script>
+        (function () {
+            var VALID = ['dark', 'hard', 'light'];
+            var theme = 'dark';
+            try {
+                var stored = localStorage.getItem('combine_notes_theme_v1');
+                if (stored && VALID.indexOf(stored) !== -1) theme = stored;
+            } catch (e) {
+                // Fall back to default theme when storage is unavailable.
+            }
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg">
+    <!-- Optional local copies only. Zero CDN fallbacks; built-in offline renderer activates automatically when absent. -->
+    <script src="/static/vendor/marked.min.js"></script>
+    <script src="/static/vendor/purify.min.js"></script>
+    <link rel="stylesheet" href="/static/css/themes.css">
+    <link rel="stylesheet" href="/static/css/theme.css">
+    <link rel="stylesheet" href="/static/css/notes.css">
+</head>
+<body class="notes-app">
+    <div class="app-shell">
+        <!-- Left Icon Ribbon -->
+        <nav class="ribbon" aria-label="Workspace actions">
+            <div class="ribbon-group">
+                <button type="button" id="ribbon-files" class="ribbon-btn ribbon-btn-active" title="Files Explorer (Ctrl+Shift+E)" aria-label="Files Explorer">
+                    <i data-icon="folder-tree"></i>
+                </button>
+                <button type="button" id="ribbon-search" class="ribbon-btn" title="Search Vault (Ctrl+Shift+F)" aria-label="Search Vault">
+                    <i data-icon="search"></i>
+                </button>
+                <button type="button" id="ribbon-tags" class="ribbon-btn" title="Tags" aria-label="Tags">
+                    <i data-icon="tag"></i>
+                </button>
+                <div class="ribbon-sep"></div>
+                <button type="button" id="ribbon-switcher" class="ribbon-btn" title="Quick Switcher (Ctrl+O)" aria-label="Quick Switcher">
+                    <i data-icon="compass"></i>
+                </button>
+                <button type="button" id="ribbon-graph" class="ribbon-btn" title="Vault Link Graph (Ctrl+G)" aria-label="Vault Link Graph">
+                    <i data-icon="share-2"></i>
+                </button>
+                <button type="button" id="ribbon-daily" class="ribbon-btn" title="Open Today's Daily Note (Alt+D)" aria-label="Open Today's Daily Note">
+                    <i data-icon="calendar"></i>
+                </button>
+            </div>
+            <div class="ribbon-group">
+                <button type="button" id="ribbon-vault" class="ribbon-btn" title="Open / Switch Vault" aria-label="Open Vault">
+                    <i data-icon="folder-open"></i>
+                </button>
+                <button type="button" id="ribbon-theme" class="ribbon-btn" title="Cycle Theme (Gruvbox Dark / Midnight Hard / Gruvbox Light)" aria-label="Cycle Theme">
+                    <i data-icon="palette"></i>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Left Sidebar (Explorer / Search / Tags) -->
+        <aside id="left-sidebar" class="sidebar sidebar-left" aria-label="Vault navigation">
+            <div class="sidebar-header">
+                <div class="vault-picker-wrap">
+                    <button type="button" id="vault-switcher-btn" class="vault-switcher-btn" title="Switch or open a local vault">
+                        <img src="/static/icons/logo.svg" alt="" class="vault-logo">
+                        <span id="vault-name-label" class="vault-name">Vault</span>
+                        <i data-icon="chevron-down" class="icon-xs"></i>
+                    </button>
+                </div>
+                <div class="sidebar-actions" id="explorer-actions">
+                    <button type="button" id="btn-new-note" class="icon-btn" title="New Note (Ctrl+N)" aria-label="New Note">
+                        <i data-icon="file-plus"></i>
+                    </button>
+                    <button type="button" id="btn-new-folder" class="icon-btn" title="New Folder" aria-label="New Folder">
+                        <i data-icon="folder-plus"></i>
+                    </button>
+                    <button type="button" id="btn-collapse-all" class="icon-btn" title="Collapse All Folders" aria-label="Collapse All">
+                        <i data-icon="chevrons-up"></i>
+                    </button>
+                    <button type="button" id="btn-refresh-tree" class="icon-btn" title="Refresh Vault" aria-label="Refresh Vault">
+                        <i data-icon="refresh-cw"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel: File Explorer -->
+            <div id="panel-files" class="sidebar-panel sidebar-panel-active">
+                <div class="filter-row">
+                    <i data-icon="filter" class="filter-icon"></i>
+                    <input type="text" id="tree-filter-input" class="text-input" placeholder="Filter files..." autocomplete="off" spellcheck="false">
+                </div>
+                <div id="file-tree" class="file-tree scrollbar-hide" role="tree"></div>
+            </div>
+
+            <!-- Panel: Full-Text Vault Search -->
+            <div id="panel-search" class="sidebar-panel">
+                <div class="search-controls">
+                    <div class="filter-row">
+                        <i data-icon="search" class="filter-icon"></i>
+                        <input type="text" id="vault-search-input" class="text-input" placeholder="Search across all notes..." autocomplete="off" spellcheck="false">
+                    </div>
+                    <div class="search-flags">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="search-case-opt">
+                            <span>Match Case</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="search-regex-opt">
+                            <span>RegEx</span>
+                        </label>
+                    </div>
+                    <div id="vault-search-status" class="search-status">Type to search vault</div>
+                </div>
+                <div id="vault-search-results" class="search-results scrollbar-hide"></div>
+            </div>
+
+            <!-- Panel: Tags -->
+            <div id="panel-tags" class="sidebar-panel">
+                <div class="filter-row">
+                    <i data-icon="tag" class="filter-icon"></i>
+                    <input type="text" id="tags-filter-input" class="text-input" placeholder="Filter tags..." autocomplete="off" spellcheck="false">
+                </div>
+                <div id="tags-list" class="tags-list scrollbar-hide"></div>
+            </div>
+        </aside>
+        <div id="left-resizer" class="pane-resizer" title="Resize sidebar"></div>
+
+        <!-- Center Workspace -->
+        <div class="workspace">
+            <!-- Tabs & History Bar -->
+            <header class="tab-bar">
+                <div class="nav-history">
+                    <button type="button" id="btn-nav-back" class="icon-btn" title="Back (Alt+Left)" disabled aria-label="Back">
+                        <i data-icon="arrow-left"></i>
+                    </button>
+                    <button type="button" id="btn-nav-forward" class="icon-btn" title="Forward (Alt+Right)" disabled aria-label="Forward">
+                        <i data-icon="arrow-right"></i>
+                    </button>
+                </div>
+                <div id="tabs-strip" class="tabs-strip scrollbar-hide" role="tablist"></div>
+                <button type="button" id="btn-tab-new" class="icon-btn tab-new-btn" title="New Note (Ctrl+N)" aria-label="New Note">
+                    <i data-icon="plus"></i>
+                </button>
+                <div class="tab-bar-right">
+                    <button type="button" id="btn-toggle-inspector" class="icon-btn" title="Toggle Outline & Backlinks (Ctrl+Shift+I)" aria-label="Toggle Inspector">
+                        <i data-icon="panel-right"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Note Header & Mode Toolbar -->
+            <div id="note-toolbar" class="note-toolbar">
+                <div class="note-breadcrumb" id="note-breadcrumb">No note open</div>
+                <div class="toolbar-controls">
+                    <div class="mode-segment" role="group" aria-label="View mode">
+                        <button type="button" class="mode-btn" data-mode="edit" title="Source Editor (Ctrl+E)">
+                            <i data-icon="edit-3"></i><span>Edit</span>
+                        </button>
+                        <button type="button" class="mode-btn mode-btn-active" data-mode="split" title="Split Live Preview (Ctrl+E)">
+                            <i data-icon="columns"></i><span>Split</span>
+                        </button>
+                        <button type="button" class="mode-btn" data-mode="read" title="Reading View (Ctrl+E)">
+                            <i data-icon="eye"></i><span>Read</span>
+                        </button>
+                    </div>
+                    <button type="button" id="btn-save-note" class="tool-btn" title="Save Note (Ctrl+S)">
+                        <i data-icon="save"></i><span>Save</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Editor / Preview Canvas -->
+            <main id="workspace-main" class="workspace-main mode-split">
+                <div id="empty-state" class="empty-state">
+                    <img src="/static/icons/logo.svg" alt="CombineNotes" class="empty-logo">
+                    <h1>CombineNotes</h1>
+                    <p>Completely offline Markdown workspace with zero network access.</p>
+                    <div class="empty-actions">
+                        <button type="button" id="empty-new-note" class="btn-primary">
+                            <i data-icon="file-plus"></i> Create New Note
+                        </button>
+                        <button type="button" id="empty-open-switcher" class="btn-secondary">
+                            <i data-icon="compass"></i> Quick Switcher (Ctrl+O)
+                        </button>
+                        <button type="button" id="empty-open-vault" class="btn-secondary">
+                            <i data-icon="folder-open"></i> Open Vault Folder
+                        </button>
+                    </div>
+                </div>
+
+                <div id="editor-pane" class="editor-pane">
+                    <textarea id="markdown-editor" class="markdown-editor" spellcheck="true" placeholder="Start writing in Markdown..."></textarea>
+                    <div id="wikilink-suggest" class="wikilink-suggest hidden" role="listbox"></div>
+                </div>
+                <div id="split-resizer" class="pane-resizer split-resizer" title="Resize editor and preview"></div>
+                <div id="preview-pane" class="preview-pane">
+                    <article id="markdown-preview" class="markdown-preview prose prose-gruvbox"></article>
+                </div>
+            </main>
+
+            <!-- Status Bar -->
+            <footer class="status-bar">
+                <div class="status-left">
+                    <span class="offline-pill" title="Zero listening sockets. All external network requests are blocked inside Chromium.">
+                        <i data-icon="lock"></i> OFFLINE ONLY
+                    </span>
+                    <span id="status-vault-path" class="status-item status-truncate"></span>
+                </div>
+                <div class="status-right">
+                    <span id="status-save-state" class="status-item">Ready</span>
+                    <span class="status-sep">&middot;</span>
+                    <span id="status-counts" class="status-item">0 words</span>
+                    <span class="status-sep">&middot;</span>
+                    <span id="status-theme-label" class="status-item status-clickable" title="Click to switch theme">Gruvbox Dark</span>
+                </div>
+            </footer>
+        </div>
+
+        <!-- Right Inspector Sidebar -->
+        <div id="right-resizer" class="pane-resizer" title="Resize inspector"></div>
+        <aside id="right-sidebar" class="sidebar sidebar-right" aria-label="Note inspector">
+            <div class="inspector-tabs" role="tablist">
+                <button type="button" class="inspector-tab inspector-tab-active" data-inspector="outline">
+                    <i data-icon="list"></i> Outline
+                </button>
+                <button type="button" class="inspector-tab" data-inspector="backlinks">
+                    <i data-icon="link-2"></i> Backlinks <span id="backlinks-badge" class="count-badge">0</span>
+                </button>
+                <button type="button" class="inspector-tab" data-inspector="outgoing">
+                    <i data-icon="arrow-up-right"></i> Links <span id="outgoing-badge" class="count-badge">0</span>
+                </button>
+            </div>
+            <div id="inspector-outline" class="inspector-panel inspector-panel-active scrollbar-hide"></div>
+            <div id="inspector-backlinks" class="inspector-panel scrollbar-hide"></div>
+            <div id="inspector-outgoing" class="inspector-panel scrollbar-hide"></div>
+        </aside>
+    </div>
+
+    <!-- Quick Switcher Modal (Ctrl+O) -->
+    <div id="switcher-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Quick Switcher">
+        <div class="modal-box modal-switcher">
+            <div class="switcher-input-wrap">
+                <i data-icon="compass" class="switcher-icon"></i>
+                <input type="text" id="switcher-input" class="switcher-input" placeholder="Find or create a note..." autocomplete="off" spellcheck="false">
+                <span class="kbd-hint">Esc</span>
+            </div>
+            <div id="switcher-results" class="switcher-results scrollbar-hide"></div>
+            <div class="modal-footer-hint">
+                <span>Enter to open &middot; Shift+Enter to create new</span>
+                <span>Up/Down to navigate</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Offline Graph View Modal (Ctrl+G) -->
+    <div id="graph-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Vault Link Graph">
+        <div class="modal-box modal-graph">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i data-icon="share-2"></i>
+                    <span>Vault Link Graph</span>
+                    <span id="graph-stats" class="graph-stats"></span>
+                </div>
+                <div class="graph-controls">
+                    <input type="text" id="graph-filter-input" class="text-input graph-filter" placeholder="Highlight note..." autocomplete="off" spellcheck="false">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="graph-show-unresolved" checked>
+                        <span>Unresolved links</span>
+                    </label>
+                    <button type="button" id="graph-reset-btn" class="tool-btn" title="Reset view">Reset</button>
+                    <button type="button" id="graph-close-btn" class="icon-btn" title="Close (Esc)" aria-label="Close Graph">
+                        <i data-icon="x"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="graph-stage">
+                <canvas id="graph-canvas" class="graph-canvas"></canvas>
+                <div class="graph-hint">Drag nodes &middot; Scroll to zoom &middot; Click a node to open note</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prompt / Confirm Dialog Modal -->
+    <div id="dialog-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal-box modal-dialog">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span id="dialog-title">Dialog</span>
+                </div>
+                <button type="button" id="dialog-close-btn" class="icon-btn" aria-label="Close">
+                    <i data-icon="x"></i>
+                </button>
+            </div>
+            <div class="dialog-body">
+                <p id="dialog-message" class="dialog-message"></p>
+                <input type="text" id="dialog-input" class="text-input dialog-input hidden" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="dialog-footer">
+                <button type="button" id="dialog-cancel-btn" class="btn-secondary">Cancel</button>
+                <button type="button" id="dialog-confirm-btn" class="btn-primary">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+    <script type="module" src="/static/js/notes/main.js"></script>
+</body>
+</html>

@@ -1,8 +1,8 @@
-"""Downloads the browser libraries index.html uses into pages/static/vendor/.
+"""Optionally downloads local copies of marked and DOMPurify into pages/static/vendor/.
 
-Run it once, with internet access: python scripts/fetch_vendor.py
-Afterwards the page loads without any, in desktop mode and in the browser.
-Existing files are kept unless --force is given.
+CombineNotes works 100% offline WITHOUT running this script (it ships with a
+built-in XSS-safe GFM parser, inline SVG icons, and pure Gruvbox CSS). Run
+this script only on an online machine if you want upstream marked + DOMPurify.
 """
 import argparse
 import os
@@ -18,10 +18,14 @@ TIMEOUT_SECONDS = 60
 MAX_BYTES = 10 * 1024 * 1024
 USER_AGENT = 'CombineWebUI-vendor-fetch/1.0'
 LIBRARIES = (
-    ('tailwindcss.js', 'https://cdn.tailwindcss.com?plugins=typography'),
-    ('lucide.js', 'https://unpkg.com/lucide@latest'),
-    ('marked.min.js', 'https://cdn.jsdelivr.net/npm/marked/marked.min.js'),
-    ('purify.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js'),
+    ('marked.min.js', (
+        'https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js',
+        'https://unpkg.com/marked@12.0.2/marked.min.js',
+    )),
+    ('purify.min.js', (
+        'https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.7/purify.min.js',
+    )),
 )
 SSL_HINT = ('  hint: for a certificate error on macOS with the python.org installer, run '
             'Install Certificates.command from its Applications folder and try again.')
@@ -56,21 +60,25 @@ def write_atomic(path, data):
         raise
 
 
-def fetch_one(name, url, force):
+def fetch_one(name, urls, force):
     target = VENDOR_DIR / name
     if target.exists() and not force:
         print(f'  kept     {name} (already present; --force replaces it)')
         return True
-    try:
-        data = download(url)
-        write_atomic(target, data)
-    except (urllib.error.URLError, OSError, RuntimeError, ValueError) as e:
-        print(f'  FAILED   {name}: {e}')
-        if 'CERTIFICATE' in str(e).upper():
-            print(SSL_HINT)
-        return False
-    print(f'  fetched  {name} ({len(data):,} bytes)')
-    return True
+    url_list = (urls,) if isinstance(urls, str) else tuple(urls)
+    last_error = None
+    for url in url_list:
+        try:
+            data = download(url)
+            write_atomic(target, data)
+            print(f'  fetched  {name} ({len(data):,} bytes)')
+            return True
+        except (urllib.error.URLError, OSError, RuntimeError, ValueError) as e:
+            last_error = e
+    print(f'  FAILED   {name}: {last_error}')
+    if last_error and 'CERTIFICATE' in str(last_error).upper():
+        print(SSL_HINT)
+    return False
 
 
 def main(argv=None):
@@ -82,7 +90,7 @@ def main(argv=None):
     if all(results):
         print('Done. The page now loads without internet access.')
         return 0
-    print(f'{results.count(False)} download(s) failed; the page uses the CDN for those.')
+    print(f'{results.count(False)} download(s) failed; CombineNotes will use its built-in offline renderer.')
     return 1
 
 
