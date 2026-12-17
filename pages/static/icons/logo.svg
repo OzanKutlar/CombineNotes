@@ -1,114 +1,116 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
   <defs>
-    <!-- Background Gradients -->
+    <!-- Squircle Background & Rim -->
     <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#241a18" />
-      <stop offset="50%" stop-color="#1c1413" />
-      <stop offset="100%" stop-color="#120d0c" />
+      <stop offset="0%" stop-color="#2e2c2b" />
+      <stop offset="55%" stop-color="#1f2223" />
+      <stop offset="100%" stop-color="#151718" />
     </linearGradient>
-    <linearGradient id="border-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fb4934" stop-opacity="0.7" />
-      <stop offset="50%" stop-color="#fe8019" stop-opacity="0.35" />
-      <stop offset="100%" stop-color="#fabd2f" stop-opacity="0.6" />
-    </linearGradient>
-
-    <!-- Atomic Ring Gradients -->
-    <linearGradient id="orbit-1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fb4934" />
-      <stop offset="45%" stop-color="#fe8019" />
-      <stop offset="100%" stop-color="#fabd2f" />
-    </linearGradient>
-    <linearGradient id="orbit-2" x1="100%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#fabd2f" />
-      <stop offset="50%" stop-color="#fe8019" />
-      <stop offset="100%" stop-color="#fb4934" />
-    </linearGradient>
-    <linearGradient id="orbit-3" x1="0%" y1="100%" x2="0%" y2="0%">
-      <stop offset="0%" stop-color="#cc241d" />
-      <stop offset="50%" stop-color="#fe8019" />
-      <stop offset="100%" stop-color="#fabd2f" />
+    <linearGradient id="rim-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8ec07c" stop-opacity="0.65" />
+      <stop offset="50%" stop-color="#83a598" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#fabd2f" stop-opacity="0.65" />
     </linearGradient>
 
-    <!-- Core Fusion Gradients -->
-    <radialGradient id="core-glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#fabd2f" stop-opacity="0.45" />
-      <stop offset="35%" stop-color="#fe8019" stop-opacity="0.22" />
-      <stop offset="70%" stop-color="#fb4934" stop-opacity="0.08" />
-      <stop offset="100%" stop-color="#120d0c" stop-opacity="0" />
+    <!-- Subtle Ambient Glow (Pure Radial Gradient, QSvgRenderer Safe) -->
+    <radialGradient id="ambient-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#83a598" stop-opacity="0.24" />
+      <stop offset="55%" stop-color="#458588" stop-opacity="0.09" />
+      <stop offset="100%" stop-color="#151718" stop-opacity="0" />
     </radialGradient>
-    <linearGradient id="core-burst" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="25%" stop-color="#fbf1c7" />
-      <stop offset="60%" stop-color="#fabd2f" />
-      <stop offset="100%" stop-color="#fb4934" />
+
+    <!-- Back Combining Note Sheet (Gruvbox Teal / Aqua) -->
+    <linearGradient id="back-sheet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8ec07c" />
+      <stop offset="45%" stop-color="#689d6a" />
+      <stop offset="100%" stop-color="#458588" />
     </linearGradient>
 
-    <!-- Glow Filter -->
-    <filter id="atomic-glow" x="-25%" y="-25%" width="150%" height="150%">
-      <feGaussianBlur stdDeviation="7" result="blur" />
-      <feMerge>
-        <feMergeNode in="blur" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
-    </filter>
+    <!-- Front Primary Note Sheet (Gruvbox Cream) -->
+    <linearGradient id="front-sheet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbf1c7" />
+      <stop offset="60%" stop-color="#f2e5bc" />
+      <stop offset="100%" stop-color="#e2d2a4" />
+    </linearGradient>
+
+    <!-- Folded Dog-Ear Corner (Gruvbox Gold) -->
+    <linearGradient id="fold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fabd2f" />
+      <stop offset="100%" stop-color="#d79921" />
+    </linearGradient>
+
+    <!-- Heading & Node Accents -->
+    <linearGradient id="heading-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3c3836" />
+      <stop offset="100%" stop-color="#504945" />
+    </linearGradient>
+    <linearGradient id="node-blue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#458588" />
+      <stop offset="100%" stop-color="#076678" />
+    </linearGradient>
+    <linearGradient id="node-aqua" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#689d6a" />
+      <stop offset="100%" stop-color="#427b58" />
+    </linearGradient>
+    <linearGradient id="node-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fabd2f" />
+      <stop offset="100%" stop-color="#d65d0e" />
+    </linearGradient>
   </defs>
 
-  <!-- Base Squircle Background -->
-  <rect width="512" height="512" rx="118" fill="url(#bg-grad)" stroke="#382420" stroke-width="6" />
-  <rect x="10" y="10" width="492" height="492" rx="108" fill="none" stroke="url(#border-grad)" stroke-width="2.5" opacity="0.85" />
+  <!-- Base Squircle Frame -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg-grad)" stroke="url(#rim-grad)" stroke-width="6" />
+  <rect x="28" y="28" width="456" height="456" rx="100" fill="none" stroke="#fbf1c7" stroke-opacity="0.06" stroke-width="2" />
 
-  <!-- Ambient Thermal Radiation Halo -->
-  <circle cx="256" cy="256" r="210" fill="url(#core-glow)" filter="url(#atomic-glow)" />
+  <!-- Soft Ambient Backdrop Halo -->
+  <circle cx="256" cy="256" r="205" fill="url(#ambient-glow)" />
 
-  <!-- Subatomic Particle Constellation Ring -->
-  <g opacity="0.28" stroke="#fabd2f" stroke-width="2" stroke-dasharray="4 10" fill="none">
-    <circle cx="256" cy="256" r="205" />
-    <circle cx="256" cy="256" r="135" stroke="#fe8019" stroke-dasharray="3 8" />
+  <!-- Back Combining Note Sheet -->
+  <g transform="rotate(-10 242 260)">
+    <rect x="126" y="114" width="232" height="292" rx="28" fill="url(#back-sheet)" />
+    <rect x="128" y="116" width="228" height="288" rx="26" fill="none" stroke="#fbf1c7" stroke-opacity="0.28" stroke-width="3" />
+    <!-- Subtle Peek Lines on Left Edge of Back Note -->
+    <rect x="152" y="158" width="64" height="12" rx="6" fill="#1d2021" fill-opacity="0.25" />
+    <rect x="152" y="186" width="48" height="10" rx="5" fill="#1d2021" fill-opacity="0.18" />
+    <rect x="152" y="212" width="54" height="10" rx="5" fill="#1d2021" fill-opacity="0.18" />
   </g>
 
-  <!-- ================= ATOMIC ORBITAL SHELLS ================= -->
-  <g filter="url(#atomic-glow)">
-    <!-- Orbit 1: Diagonal Right-Leaning (-35deg) -->
-    <ellipse cx="256" cy="256" rx="182" ry="64" fill="none" stroke="url(#orbit-1)" stroke-width="16" stroke-linecap="round" transform="rotate(-35 256 256)" />
+  <!-- Grounded Depth Shadow Under Front Sheet -->
+  <path d="M 206 116 L 338 116 L 418 196 L 418 398 Q 418 424 392 424 L 206 424 Q 180 424 180 398 L 180 142 Q 180 116 206 116 Z" fill="#0a0b0c" fill-opacity="0.42" />
 
-    <!-- Orbit 2: Diagonal Left-Leaning (+35deg) -->
-    <ellipse cx="256" cy="256" rx="182" ry="64" fill="none" stroke="url(#orbit-2)" stroke-width="16" stroke-linecap="round" transform="rotate(35 256 256)" />
+  <!-- Front Primary Markdown Note Sheet -->
+  <path d="M 198 102 L 330 102 L 410 182 L 410 384 Q 410 410 384 410 L 198 410 Q 172 410 172 384 L 172 128 Q 172 102 198 102 Z" fill="url(#front-sheet)" />
 
-    <!-- Orbit 3: Vertical Planetary Shell (90deg) -->
-    <ellipse cx="256" cy="256" rx="182" ry="64" fill="none" stroke="url(#orbit-3)" stroke-width="16" stroke-linecap="round" transform="rotate(90 256 256)" />
+  <!-- Cast Shadow Beneath Folded Dog-Ear Corner -->
+  <path d="M 330 102 L 330 174 Q 330 194 350 194 L 410 194 L 410 182 Z" fill="#1d2021" fill-opacity="0.14" />
 
-    <!-- ================= ORBITING ELECTRONS / PARTICLES ================= -->
-    <!-- Electron 1 (Top-Left Track) -->
-    <circle cx="134" cy="170" r="22" fill="#fe8019" opacity="0.35" />
-    <circle cx="134" cy="170" r="14" fill="#fabd2f" />
-    <circle cx="134" cy="170" r="6" fill="#ffffff" />
+  <!-- Folded Gold Dog-Ear Corner -->
+  <path d="M 330 102 L 330 162 Q 330 182 350 182 L 410 182 Z" fill="url(#fold-grad)" />
 
-    <!-- Electron 2 (Top-Right Track) -->
-    <circle cx="378" cy="170" r="22" fill="#fb4934" opacity="0.35" />
-    <circle cx="378" cy="170" r="14" fill="#fe8019" />
-    <circle cx="378" cy="170" r="6" fill="#fbf1c7" />
+  <!-- Note Heading Bar -->
+  <rect x="206" y="148" width="92" height="16" rx="8" fill="url(#heading-grad)" />
 
-    <!-- Electron 3 (Bottom-Center Track) -->
-    <circle cx="256" cy="438" r="24" fill="#fabd2f" opacity="0.4" />
-    <circle cx="256" cy="438" r="15" fill="#fabd2f" />
-    <circle cx="256" cy="438" r="7" fill="#ffffff" />
+  <!-- Connected Wikilink / Knowledge Graph Emblem -->
+  <g stroke-linecap="round">
+    <!-- Connecting Edges -->
+    <line x1="234" y1="232" x2="348" y2="248" stroke="#458588" stroke-width="11" />
+    <line x1="234" y1="232" x2="278" y2="312" stroke="#504945" stroke-width="11" />
+    <line x1="348" y1="248" x2="278" y2="312" stroke="#689d6a" stroke-width="11" />
 
-    <!-- Satellite Quantum Sparks -->
-    <circle cx="395" cy="315" r="8" fill="#fabd2f" />
-    <circle cx="117" cy="315" r="8" fill="#fb4934" />
-    <circle cx="256" cy="74" r="10" fill="#fe8019" />
-    <circle cx="256" cy="74" r="4" fill="#ffffff" />
+    <!-- Top-Left Node (Blue) -->
+    <circle cx="234" cy="232" r="23" fill="url(#node-blue)" stroke="#f2e5bc" stroke-width="5" />
+    <circle cx="234" cy="232" r="7" fill="#fbf1c7" />
 
-    <!-- ================= QUANTUM FUSION NUCLEUS ================= -->
-    <!-- Secondary Rotated Radiant Diamond (45deg) -->
-    <path d="M 256 188 C 256 226 230 256 192 256 C 230 256 256 286 256 324 C 256 286 282 256 320 256 C 282 256 256 226 256 188 Z" fill="#fe8019" opacity="0.75" transform="rotate(45 256 256)" />
+    <!-- Right Node (Aqua) -->
+    <circle cx="348" cy="248" r="21" fill="url(#node-aqua)" stroke="#f2e5bc" stroke-width="5" />
+    <circle cx="348" cy="248" r="6.5" fill="#fbf1c7" />
 
-    <!-- Primary 4-Point Core Starburst -->
-    <path d="M 256 162 C 256 218 220 256 164 256 C 220 256 256 294 256 350 C 256 294 292 256 348 256 C 292 256 256 218 256 162 Z" fill="url(#core-burst)" />
-
-    <!-- Inner Nuclear Sphere & White-Hot Nucleus -->
-    <circle cx="256" cy="256" r="28" fill="#fe8019" opacity="0.9" />
-    <circle cx="256" cy="256" r="18" fill="#fabd2f" />
-    <circle cx="256" cy="256" r="9" fill="#ffffff" />
+    <!-- Primary Hub Node (Gold) -->
+    <circle cx="278" cy="312" r="26" fill="url(#node-gold)" stroke="#f2e5bc" stroke-width="5" />
+    <circle cx="278" cy="312" r="8.5" fill="#fbf1c7" />
   </g>
+
+  <!-- Clean Footer Note & Tag Pills -->
+  <rect x="206" y="362" width="108" height="14" rx="7" fill="#bdae93" />
+  <rect x="326" y="362" width="48" height="14" rx="7" fill="#83a598" fill-opacity="0.85" />
 </svg>
