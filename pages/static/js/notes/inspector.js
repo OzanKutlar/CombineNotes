@@ -7,7 +7,37 @@ import { callBridge } from './bridge.js';
 import { extractHeadingsFromMarkdown } from './obsidianMarkdown.js';
 import { jumpEditorToLine } from './editor.js';
 
+const MAX_STAGGER_CARDS = 10;
+const HEADING_PULSE_MS = 1100;
+const BADGE_BUMP_MS = 320;
+
 let inspectorCallbacks = null;
+let headingPulseTimer = null;
+
+export function focusHeadingBySlug(slug) {
+    if (!slug) return;
+    const targetEl = document.getElementById(slug);
+    if (!targetEl) return;
+    targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    targetEl.classList.remove('obs-heading-highlight');
+    void targetEl.offsetWidth;
+    targetEl.classList.add('obs-heading-highlight');
+    clearTimeout(headingPulseTimer);
+    headingPulseTimer = setTimeout(() => {
+        targetEl.classList.remove('obs-heading-highlight');
+    }, HEADING_PULSE_MS);
+}
+
+function updateBadgeCount(el, nextValue) {
+    if (!el) return;
+    const str = String(nextValue);
+    if (el.textContent === str) return;
+    el.textContent = str;
+    el.classList.remove('badge-bump');
+    void el.offsetWidth;
+    el.classList.add('badge-bump');
+    setTimeout(() => el.classList.remove('badge-bump'), BADGE_BUMP_MS);
+}
 
 export function renderOutline(markdownText) {
     const panel = document.getElementById('inspector-outline');
@@ -29,10 +59,7 @@ export function renderOutline(markdownText) {
         btn.textContent = h.text;
         btn.title = 'H' + h.level + ': ' + h.text;
         btn.onclick = () => {
-            const targetEl = document.getElementById(h.slug);
-            if (targetEl) {
-                targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+            focusHeadingBySlug(h.slug);
             if (state.viewMode !== 'read') {
                 jumpEditorToLine(h.line);
             }
@@ -58,17 +85,18 @@ export async function refreshLinksInspector(relPath) {
         if (state.activePath !== relPath) return;
         const backlinks = Array.isArray(data.backlinks) ? data.backlinks : [];
         const outgoing = Array.isArray(data.outgoing) ? data.outgoing : [];
-        backBadge.textContent = String(backlinks.length);
-        outBadge.textContent = String(outgoing.length);
+        updateBadgeCount(backBadge, backlinks.length);
+        updateBadgeCount(outBadge, outgoing.length);
 
         backPanel.innerHTML = '';
         if (backlinks.length === 0) {
             backPanel.innerHTML = '<div class="tree-empty">No backlinks point to this note yet</div>';
         } else {
-            backlinks.forEach(bl => {
+            backlinks.forEach((bl, idx) => {
                 const card = document.createElement('button');
                 card.type = 'button';
                 card.className = 'link-card';
+                card.style.setProperty('--cn-stagger', (Math.min(idx, MAX_STAGGER_CARDS) * 20) + 'ms');
                 const head = document.createElement('div');
                 head.className = 'link-card-title';
                 const title = document.createElement('span');
@@ -92,10 +120,11 @@ export async function refreshLinksInspector(relPath) {
         if (outgoing.length === 0) {
             outPanel.innerHTML = '<div class="tree-empty">No [[wikilinks]] in this note</div>';
         } else {
-            outgoing.forEach(link => {
+            outgoing.forEach((link, idx) => {
                 const card = document.createElement('button');
                 card.type = 'button';
                 card.className = 'link-card';
+                card.style.setProperty('--cn-stagger', (Math.min(idx, MAX_STAGGER_CARDS) * 20) + 'ms');
                 const head = document.createElement('div');
                 head.className = 'link-card-title';
                 const title = document.createElement('span');

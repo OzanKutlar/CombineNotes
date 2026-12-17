@@ -37,14 +37,55 @@ import {
     closeContextMenu
 } from './explorer.js';
 import { wireEditor, jumpEditorToLine, hideWikilinkSuggest } from './editor.js';
-import { wireInspector, renderOutline, refreshLinksInspector } from './inspector.js';
+import { wireInspector, renderOutline, refreshLinksInspector, focusHeadingBySlug } from './inspector.js';
 import { wireGraphModal, openGraphModal, closeGraphModal, isGraphOpen } from './graph.js';
 
 const AUTOSAVE_MS = 850;
 const PREVIEW_DEBOUNCE_MS = 90;
+const TAB_CLOSE_ANIM_MS = 155;
+const SAVE_FLASH_MS = 720;
+const REFRESH_SPIN_MS = 540;
 
 let autosaveTimer = null;
 let previewTimer = null;
+let saveFlashTimer = null;
+let refreshSpinTimer = null;
+let lastRenderedActivePath = '';
+let knownTabPaths = new Set();
+const closingTabPaths = new Set();
+
+function prefersReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function restartAnimClass(el, className) {
+    if (!el || prefersReducedMotion()) return;
+    el.classList.remove(className);
+    void el.offsetWidth;
+    el.classList.add(className);
+}
+
+function flashSaveSuccess() {
+    const saveBtn = document.getElementById('btn-save-note');
+    const saveStatus = document.getElementById('status-save-state');
+    clearTimeout(saveFlashTimer);
+    if (saveBtn) saveBtn.classList.add('tool-btn-saved');
+    if (saveStatus) saveStatus.classList.add('status-saved-flash');
+    saveFlashTimer = setTimeout(() => {
+        if (saveBtn) saveBtn.classList.remove('tool-btn-saved');
+        if (saveStatus) saveStatus.classList.remove('status-saved-flash');
+    }, SAVE_FLASH_MS);
+}
+
+function spinRefreshButton() {
+    const btn = document.getElementById('btn-refresh-tree');
+    if (!btn || prefersReducedMotion()) return;
+    clearTimeout(refreshSpinTimer);
+    btn.classList.remove('icon-spin');
+    void btn.offsetWidth;
+    btn.classList.add('icon-spin');
+    refreshSpinTimer = setTimeout(() => btn.classList.remove('icon-spin'), REFRESH_SPIN_MS);
+}
 
 function updateWindowTitle() {
     const note = getActiveNote();
@@ -77,12 +118,18 @@ function updateStatusBar() {
 
 function renderTabs() {
     const strip = document.getElementById('tabs-strip');
+    const nextKnown = new Set();
+    let activeTabEl = null;
     strip.innerHTML = '';
     state.openTabs.forEach(path => {
+        nextKnown.add(path);
         const note = state.notes.get(path);
+        const isActive = path === state.activePath;
+        const isNew = knownTabPaths.size > 0 && !knownTabPaths.has(path);
         const tab = document.createElement('div');
-        tab.className = 'note-tab' + (path === state.activePath ? ' note-tab-active' : '');
+        tab.className = 'note-tab' + (isActive ? ' note-tab-active' : '') + (isNew ? ' note-tab-enter' : '');
         tab.setAttribute('role', 'tab');
+        tab.dataset.tabPath = path;
         tab.title = path;
 
         const title = document.createElement('span');
@@ -116,9 +163,36 @@ function renderTabs() {
             }
         };
         strip.appendChild(tab);
+        if (isActive) activeTabEl = tab;
     });
+    knownTabPaths = nextKnown;
+    if (activeTabEl) {
+        activeTabEl.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
     document.getElementById('btn-nav-back').disabled = !canGoBack();
     document.getElementById('btn-nav-forward').disabled = !canGoForward();
+}
+
+function syncTabDirtyIndicators() {
+    const strip = document.getElementById('tabs-strip');
+    if (!strip) return;
+    const tabs = strip.querySelectorAll('.note-tab');
+    tabs.forEach(tab => {
+        const path = tab.dataset.tabPath;
+        if (!path) return;
+        const note = state.notes.get(path);
+        const isDirty = Boolean(note && note.dirty);
+        const existingDot = tab.querySelector('.note-tab-dirty');
+        if (isDirty && !existingDot) {
+            const dot = document.createElement('span');
+            dot.className = 'note-tab-dirty';
+            dot.title = 'Unsaved changes';
+            const closeBtn = tab.querySelector('.note-tab-close');
+            tab.insertBefore(dot, closeBtn || null);
+        } else if (!isDirty && existingDot) {
+            existingDot.remove();
+        }
+    });
 }
 
 function renderBreadcrumb() {
@@ -164,7 +238,10 @@ function schedulePreviewRender() {
 function renderActiveWorkspace() {
     const mainEl = document.getElementById('workspace-main');
     const editor = document.getElementById('markdown-editor');
+    const preview = document.getElementById('markdown-preview');
+    const breadcrumb = document.getElementById('note-breadcrumb');
     const note = getActiveNote();
+    const switchedNote = Boolean(note && note.path !== lastRenderedActivePath);
     mainEl.classList.toggle('is-empty', !note);
     if (note) {
         if (editor.value !== note.content) {
@@ -182,6 +259,34 @@ function renderActiveWorkspace() {
     renderFileTree();
     updateStatusBar();
     updateWindowTitle();
+    if (switchedNote) {
+        restartAnimClass(preview, 'note-content-enter');
+        restartAnimClass(editor, 'note-content-enter');
+        restartAnimClass(breadcrumb, 'note-breadcrumb-swap');
+    }
+    lastRenderedActivePath = note ? note.path : '';
+}
+
+function updateModeIndicator(instant) {
+    const segment = document.querySelector('.mode-segment');
+    const indicator = document.getElementById('mode-segment-indicator');
+    if (!segment || !indicator) return;
+    const activeBtn = segment.querySelector('.mode-btn-active');
+    if (!activeBtn) return;
+    const left = activeBtn.offsetLeft;
+    const width = activeBtn.offsetWidth;
+    if (width <= 0) return;
+    if (instant) {
+        indicator.classList.add('indicator-no-anim');
+    }
+    indicator.style.transform = 'translateX(' + left + 'px)';
+    indicator.style.width = width + 'px';
+    segment.classList.add('mode-segment-ready');
+    indicator.classList.add('indicator-ready');
+    if (instant) {
+        void indicator.offsetWidth;
+        indicator.classList.remove('indicator-no-anim');
+    }
 }
 
 function setViewMode(mode, persist) {
@@ -193,6 +298,7 @@ function setViewMode(mode, persist) {
     document.querySelectorAll('.mode-btn').forEach(btn => {
         btn.classList.toggle('mode-btn-active', btn.getAttribute('data-mode') === mode);
     });
+    updateModeIndicator(false);
     if (persist !== false) {
         callBridge('savePrefs', { viewMode: mode }).catch(() => {});
     }
@@ -244,9 +350,10 @@ async function saveNote(path, force) {
         note.mtime = res.mtime;
         note.savedContent = note.content;
         note.dirty = false;
-        renderTabs();
+        syncTabDirtyIndicators();
         updateStatusBar();
         updateWindowTitle();
+        flashSaveSuccess();
         if (state.activePath === note.path) {
             refreshLinksInspector(note.path);
         }
@@ -301,9 +408,7 @@ async function openNote(relPath, options) {
     renderActiveWorkspace();
 
     if (opts.heading) {
-        const slug = slugifyHeading(opts.heading);
-        const headingEl = document.getElementById(slug);
-        if (headingEl) headingEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        focusHeadingBySlug(slugifyHeading(opts.heading));
     }
     if (opts.line) {
         jumpEditorToLine(opts.line);
@@ -311,20 +416,34 @@ async function openNote(relPath, options) {
 }
 
 async function closeTab(relPath) {
-    const note = state.notes.get(relPath);
-    if (note && note.dirty) {
-        await saveNote(relPath, false);
+    if (closingTabPaths.has(relPath)) return;
+    closingTabPaths.add(relPath);
+    try {
+        const note = state.notes.get(relPath);
+        if (note && note.dirty) {
+            await saveNote(relPath, false);
+        }
+        const idx = state.openTabs.indexOf(relPath);
+        if (idx === -1) return;
+        const strip = document.getElementById('tabs-strip');
+        const tabEl = strip ? Array.from(strip.children).find(el => el.dataset && el.dataset.tabPath === relPath) : null;
+        if (tabEl && !prefersReducedMotion()) {
+            tabEl.classList.add('note-tab-closing');
+            await new Promise(resolve => setTimeout(resolve, TAB_CLOSE_ANIM_MS));
+        }
+        const currentIdx = state.openTabs.indexOf(relPath);
+        if (currentIdx === -1) return;
+        state.openTabs.splice(currentIdx, 1);
+        state.notes.delete(relPath);
+        if (state.activePath === relPath) {
+            const next = state.openTabs[Math.min(currentIdx, state.openTabs.length - 1)] || '';
+            state.activePath = next;
+        }
+        persistTabs();
+        renderActiveWorkspace();
+    } finally {
+        closingTabPaths.delete(relPath);
     }
-    const idx = state.openTabs.indexOf(relPath);
-    if (idx === -1) return;
-    state.openTabs.splice(idx, 1);
-    state.notes.delete(relPath);
-    if (state.activePath === relPath) {
-        const next = state.openTabs[Math.min(idx, state.openTabs.length - 1)] || '';
-        state.activePath = next;
-    }
-    persistTabs();
-    renderActiveWorkspace();
 }
 
 async function createAndOpenNote(relPath) {
@@ -386,6 +505,7 @@ async function openDailyNote() {
 }
 
 async function refreshTree() {
+    spinRefreshButton();
     try {
         const info = await callBridge('getTree', {});
         state.vaultPath = info.vault_path;
@@ -411,6 +531,9 @@ async function applyVaultSnapshot(snap) {
     state.activePath = '';
     state.history = [];
     state.historyIndex = -1;
+    knownTabPaths.clear();
+    closingTabPaths.clear();
+    lastRenderedActivePath = '';
 
     document.getElementById('vault-name-label').textContent = state.vaultName;
     if (snap.theme) {
@@ -467,6 +590,8 @@ async function renameVaultPath(oldPath, newPath) {
             state.notes.set(res.new_path, existing);
         }
         state.openTabs = state.openTabs.map(p => (p === res.old_path ? res.new_path : p));
+        if (knownTabPaths.delete(res.old_path)) knownTabPaths.add(res.new_path);
+        if (lastRenderedActivePath === res.old_path) lastRenderedActivePath = res.new_path;
         if (state.activePath === res.old_path) state.activePath = res.new_path;
         persistTabs();
         await refreshTree();
@@ -526,10 +651,16 @@ function setLeftPanel(panelName) {
     }
 }
 
+function syncInspectorToggleState() {
+    const btn = document.getElementById('btn-toggle-inspector');
+    if (btn) btn.classList.toggle('icon-btn-active', state.rightSidebarOpen);
+}
+
 function toggleRightSidebar() {
     state.rightSidebarOpen = !state.rightSidebarOpen;
     document.getElementById('right-sidebar').classList.toggle('sidebar-collapsed', !state.rightSidebarOpen);
     document.getElementById('right-resizer').classList.toggle('sidebar-collapsed', !state.rightSidebarOpen);
+    syncInspectorToggleState();
 }
 
 function handleCycleTheme() {
@@ -539,6 +670,8 @@ function handleCycleTheme() {
 }
 
 function wireResizers() {
+    const shell = document.querySelector('.app-shell');
+
     function bindHorizontal(resizerId, targetId, invert, minW, maxW) {
         const resizer = document.getElementById(resizerId);
         const target = document.getElementById(targetId);
@@ -546,6 +679,7 @@ function wireResizers() {
         resizer.addEventListener('mousedown', (e) => {
             e.preventDefault();
             resizer.classList.add('resizing');
+            if (shell) shell.classList.add('resizing-active');
             const startX = e.clientX;
             const startWidth = target.getBoundingClientRect().width;
             const onMove = (ev) => {
@@ -555,6 +689,7 @@ function wireResizers() {
             };
             const onUp = () => {
                 resizer.classList.remove('resizing');
+                if (shell) shell.classList.remove('resizing-active');
                 window.removeEventListener('mousemove', onMove);
                 window.removeEventListener('mouseup', onUp);
             };
@@ -571,6 +706,7 @@ function wireResizers() {
     splitResizer.addEventListener('mousedown', (e) => {
         e.preventDefault();
         splitResizer.classList.add('resizing');
+        if (shell) shell.classList.add('resizing-active');
         const mainRect = mainEl.getBoundingClientRect();
         const onMove = (ev) => {
             const pct = ((ev.clientX - mainRect.left) / mainRect.width) * 100;
@@ -578,6 +714,7 @@ function wireResizers() {
         };
         const onUp = () => {
             splitResizer.classList.remove('resizing');
+            if (shell) shell.classList.remove('resizing-active');
             window.removeEventListener('mousemove', onMove);
             window.removeEventListener('mouseup', onUp);
         };
@@ -705,6 +842,9 @@ async function boot() {
     wireToolbarAndRibbon();
     wireResizers();
     wireShortcuts();
+    syncInspectorToggleState();
+    window.addEventListener('resize', () => updateModeIndicator(true));
+    requestAnimationFrame(() => updateModeIndicator(true));
 
     wireQuickSwitcher({
         onOpen: (path) => openNote(path),
@@ -728,7 +868,7 @@ async function boot() {
             note.content = newContent;
             note.dirty = note.content !== note.savedContent;
             schedulePreviewRender();
-            renderTabs();
+            syncTabDirtyIndicators();
             updateStatusBar();
             updateWindowTitle();
             if (note.dirty) scheduleAutosave(note.path);

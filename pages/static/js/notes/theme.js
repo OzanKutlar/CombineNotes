@@ -9,7 +9,23 @@ export const THEMES = [
 ];
 
 const STORAGE_KEY = 'combine_notes_theme_v1';
+const THEME_TRANSITION_MS = 300;
 export const THEME_EVENT = 'cn:theme-changed';
+
+let themeTransitionTimer = null;
+
+function triggerThemeCrossfade() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+    const root = document.documentElement;
+    root.classList.add('theme-transitioning');
+    clearTimeout(themeTransitionTimer);
+    themeTransitionTimer = setTimeout(() => {
+        root.classList.remove('theme-transitioning');
+        themeTransitionTimer = null;
+    }, THEME_TRANSITION_MS);
+}
 
 export function normalizeTheme(id) {
     return THEMES.some(t => t.id === id) ? id : 'dark';
@@ -26,6 +42,10 @@ export function currentTheme() {
 
 export function applyTheme(id, options) {
     const theme = normalizeTheme(id);
+    const silent = Boolean(options && options.silent === true);
+    if (!silent) {
+        triggerThemeCrossfade();
+    }
     document.documentElement.setAttribute('data-theme', theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', getThemeInfo(theme).meta);

@@ -6,11 +6,55 @@ import { state } from './state.js';
 import { copyTextToClipboard } from '../clipboard.js';
 
 const MAX_SWITCHER_RESULTS = 40;
+const MODAL_CLOSE_MS = 220;
+const TOAST_EXIT_MS = 190;
+const MIN_RESUME_TOAST_MS = 1200;
+
+const modalCloseTimers = new WeakMap();
 
 let switcherActiveIdx = 0;
 let switcherEntries = [];
 let switcherCallbacks = null;
 let dialogResolver = null;
+
+export function showModalOverlay(modal) {
+    if (!modal) return;
+    const pending = modalCloseTimers.get(modal);
+    if (pending) {
+        clearTimeout(pending);
+        modalCloseTimers.delete(modal);
+    }
+    modal.classList.remove('hidden');
+    void modal.offsetWidth;
+    modal.classList.add('modal-open');
+}
+
+export function hideModalOverlay(modal) {
+    if (!modal) return;
+    modal.classList.remove('modal-open');
+    const pending = modalCloseTimers.get(modal);
+    if (pending) clearTimeout(pending);
+    const timer = setTimeout(() => {
+        modalCloseTimers.delete(modal);
+        if (!modal.classList.contains('modal-open')) {
+            modal.classList.add('hidden');
+        }
+    }, MODAL_CLOSE_MS);
+    modalCloseTimers.set(modal, timer);
+}
+
+export function isModalOverlayOpen(modal) {
+    return Boolean(modal && modal.classList.contains('modal-open'));
+}
+
+function dismissToast(toast) {
+    if (!toast || !toast.isConnected || toast.dataset.closing === '1') return;
+    toast.dataset.closing = '1';
+    toast.classList.add('toast-exit');
+    setTimeout(() => {
+        if (toast.isConnected) toast.remove();
+    }, TOAST_EXIT_MS);
+}
 
 export function showToast(message, options) {
     const opts = options || {};
@@ -22,22 +66,39 @@ export function showToast(message, options) {
     text.textContent = message;
     toast.appendChild(text);
 
+    let remaining = opts.durationMs || 4200;
+    let startedAt = Date.now();
+    let timer = null;
+
+    const scheduleDismiss = (delay) => {
+        clearTimeout(timer);
+        startedAt = Date.now();
+        timer = setTimeout(() => dismissToast(toast), delay);
+    };
+
     if (opts.actionLabel && typeof opts.onAction === 'function') {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'toast-action';
         btn.textContent = opts.actionLabel;
         btn.onclick = () => {
+            clearTimeout(timer);
             opts.onAction();
-            toast.remove();
+            dismissToast(toast);
         };
         toast.appendChild(btn);
     }
+
+    toast.addEventListener('mouseenter', () => {
+        clearTimeout(timer);
+        remaining = Math.max(MIN_RESUME_TOAST_MS, remaining - (Date.now() - startedAt));
+    });
+    toast.addEventListener('mouseleave', () => {
+        if (toast.dataset.closing !== '1') scheduleDismiss(remaining);
+    });
+
     stack.appendChild(toast);
-    const duration = opts.durationMs || 4200;
-    setTimeout(() => {
-        if (toast.isConnected) toast.remove();
-    }, duration);
+    scheduleDismiss(remaining);
 }
 
 export function showBlockedLinkToast(url) {
@@ -72,7 +133,7 @@ export function openDialog(config) {
         inputEl.value = config.defaultValue || '';
         inputEl.placeholder = config.placeholder || '';
     }
-    modal.classList.remove('hidden');
+    showModalOverlay(modal);
     if (isPrompt) {
         inputEl.focus();
         inputEl.select();
@@ -88,7 +149,7 @@ export function openDialog(config) {
 export function closeDialog(accepted) {
     const modal = document.getElementById('dialog-modal');
     const inputEl = document.getElementById('dialog-input');
-    modal.classList.add('hidden');
+    hideModalOverlay(modal);
     if (!dialogResolver) return;
     const { resolve, isPrompt } = dialogResolver;
     dialogResolver = null;
@@ -100,8 +161,7 @@ export function closeDialog(accepted) {
 }
 
 export function isDialogOpen() {
-    const modal = document.getElementById('dialog-modal');
-    return Boolean(modal && !modal.classList.contains('hidden'));
+    return isModalOverlayOpen(document.getElementById('dialog-modal'));
 }
 
 export function wireDialogModal() {
@@ -187,6 +247,10 @@ function renderSwitcherResults() {
         btn.onclick = () => activateSwitcherEntry(entry);
         list.appendChild(btn);
     });
+    const activeBtn = list.querySelector('.switcher-item-active');
+    if (activeBtn) {
+        activeBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
 }
 
 function activateSwitcherEntry(entry) {
@@ -204,19 +268,17 @@ export function openQuickSwitcher() {
     const input = document.getElementById('switcher-input');
     switcherActiveIdx = 0;
     input.value = '';
-    modal.classList.remove('hidden');
+    showModalOverlay(modal);
     renderSwitcherResults();
     input.focus();
 }
 
 export function closeQuickSwitcher() {
-    const modal = document.getElementById('switcher-modal');
-    if (modal) modal.classList.add('hidden');
+    hideModalOverlay(document.getElementById('switcher-modal'));
 }
 
 export function isQuickSwitcherOpen() {
-    const modal = document.getElementById('switcher-modal');
-    return Boolean(modal && !modal.classList.contains('hidden'));
+    return isModalOverlayOpen(document.getElementById('switcher-modal'));
 }
 
 export function wireQuickSwitcher(callbacks) {

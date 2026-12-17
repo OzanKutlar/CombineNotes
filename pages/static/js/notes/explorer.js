@@ -7,20 +7,36 @@ import { callBridge } from './bridge.js';
 import { iconSvg } from '../icons.js';
 import { openDialog, showToast } from './modals.js';
 
+const MENU_CLOSE_MS = 115;
+const MAX_STAGGER_ITEMS = 10;
+
 let activePopup = null;
+let activePopupAnchor = null;
 let callbacks = null;
 let searchDebounce = null;
 let cachedTags = [];
 
-export function closeContextMenu() {
-    if (activePopup) {
-        activePopup.remove();
-        activePopup = null;
+export function closeContextMenu(immediate) {
+    const menu = activePopup;
+    const anchor = activePopupAnchor;
+    activePopup = null;
+    activePopupAnchor = null;
+    if (anchor) {
+        anchor.classList.remove('vault-switcher-open');
     }
+    if (!menu) return;
+    if (immediate) {
+        menu.remove();
+        return;
+    }
+    menu.classList.add('popup-menu-closing');
+    setTimeout(() => {
+        if (menu.isConnected) menu.remove();
+    }, MENU_CLOSE_MS);
 }
 
-function showContextMenu(x, y, items) {
-    closeContextMenu();
+function showContextMenu(x, y, items, anchorEl) {
+    closeContextMenu(true);
     const menu = document.createElement('div');
     menu.className = 'popup-menu';
     items.forEach(item => {
@@ -42,9 +58,17 @@ function showContextMenu(x, y, items) {
     menu.style.left = Math.max(8, left) + 'px';
     menu.style.top = Math.max(8, top) + 'px';
     activePopup = menu;
+    activePopupAnchor = anchorEl || null;
+    if (activePopupAnchor) {
+        activePopupAnchor.classList.add('vault-switcher-open');
+    }
 }
 
 export function showVaultMenu(anchorEl) {
+    if (activePopup && activePopupAnchor === anchorEl) {
+        closeContextMenu();
+        return;
+    }
     const rect = anchorEl.getBoundingClientRect();
     const items = [
         {
@@ -60,7 +84,7 @@ export function showVaultMenu(anchorEl) {
             onClick: () => callbacks.onOpenVaultPath(vPath)
         });
     });
-    showContextMenu(rect.left, rect.bottom + 4, items);
+    showContextMenu(rect.left, rect.bottom + 4, items, anchorEl);
 }
 
 function filterTreeNodes(nodes, query) {
@@ -206,7 +230,10 @@ function buildTreeElement(nodes) {
 
             const kids = document.createElement('div');
             kids.className = 'tree-children';
-            kids.appendChild(buildTreeElement(node.children || []));
+            const kidsInner = document.createElement('div');
+            kidsInner.className = 'tree-children-inner';
+            kidsInner.appendChild(buildTreeElement(node.children || []));
+            kids.appendChild(kidsInner);
             wrap.appendChild(row);
             wrap.appendChild(kids);
             frag.appendChild(wrap);
@@ -262,6 +289,14 @@ export function collapseAllFolders() {
         });
     }
     walk(state.tree);
+    const container = document.getElementById('file-tree');
+    if (container && !state.treeFilter) {
+        const folders = container.querySelectorAll('.tree-folder');
+        if (folders.length > 0) {
+            folders.forEach(el => el.classList.add('tree-folder-collapsed'));
+            return;
+        }
+    }
     renderFileTree();
 }
 
@@ -295,9 +330,10 @@ export async function runVaultSearch() {
             listEl.appendChild(empty);
             return;
         }
-        res.results.forEach(group => {
+        res.results.forEach((group, idx) => {
             const card = document.createElement('div');
             card.className = 'search-file-card';
+            card.style.setProperty('--cn-stagger', (Math.min(idx, MAX_STAGGER_ITEMS) * 24) + 'ms');
             const head = document.createElement('div');
             head.className = 'search-file-head';
             const title = document.createElement('span');
@@ -346,22 +382,36 @@ function renderTagsList(filterText) {
         listEl.appendChild(empty);
         return;
     }
-    filtered.forEach(entry => {
+    filtered.forEach((entry, idx) => {
         const group = document.createElement('div');
         group.className = 'tag-group';
+        group.style.setProperty('--cn-stagger', (Math.min(idx, MAX_STAGGER_ITEMS) * 20) + 'ms');
+
         const head = document.createElement('button');
         head.type = 'button';
         head.className = 'tag-group-head';
+        head.setAttribute('aria-expanded', 'false');
+
+        const titleWrap = document.createElement('span');
+        titleWrap.className = 'tag-group-title';
+        const chev = document.createElement('span');
+        chev.className = 'tag-group-chevron';
+        chev.innerHTML = iconSvg('chevron-down');
         const label = document.createElement('span');
         label.textContent = '#' + entry.tag;
+        titleWrap.appendChild(chev);
+        titleWrap.appendChild(label);
+
         const count = document.createElement('span');
         count.className = 'count-badge';
         count.textContent = String(entry.count);
-        head.appendChild(label);
+        head.appendChild(titleWrap);
         head.appendChild(count);
 
         const noteList = document.createElement('div');
-        noteList.className = 'tag-note-list hidden';
+        noteList.className = 'tag-note-list';
+        const noteListInner = document.createElement('div');
+        noteListInner.className = 'tag-note-list-inner';
         entry.notes.forEach(n => {
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -369,9 +419,14 @@ function renderTagsList(filterText) {
             btn.textContent = n.title || n.path;
             btn.title = n.path;
             btn.onclick = () => callbacks.onOpenNote(n.path);
-            noteList.appendChild(btn);
+            noteListInner.appendChild(btn);
         });
-        head.onclick = () => noteList.classList.toggle('hidden');
+        noteList.appendChild(noteListInner);
+
+        head.onclick = () => {
+            const isOpen = group.classList.toggle('tag-group-open');
+            head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        };
         group.appendChild(head);
         group.appendChild(noteList);
         listEl.appendChild(group);
@@ -394,7 +449,7 @@ export async function refreshTags(preFilter) {
 
 export function wireExplorer(cbs) {
     callbacks = cbs;
-    document.addEventListener('click', closeContextMenu);
+    document.addEventListener('click', () => closeContextMenu());
 
     document.getElementById('tree-filter-input').addEventListener('input', (e) => {
         state.treeFilter = e.target.value.trim();

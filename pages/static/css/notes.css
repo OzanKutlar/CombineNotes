@@ -3,8 +3,218 @@
    Every colour resolves through CSS custom properties defined in themes.css.
    Zero raw hex literals, zero Tailwind runtime dependency, zero external fonts. */
 
+:root {
+    --cn-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --cn-ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+    --cn-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --cn-dur-fast: 140ms;
+    --cn-dur-med: 220ms;
+    --cn-dur-slow: 300ms;
+}
+
 *, *::before, *::after {
     box-sizing: border-box;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgb(var(--gb-bg-light-2) / 0.55);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+    transition: background-color var(--cn-dur-fast) ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--gb-bg-light-3) / 0.9);
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+html.theme-transitioning,
+html.theme-transitioning .app-shell,
+html.theme-transitioning .ribbon,
+html.theme-transitioning .sidebar,
+html.theme-transitioning .sidebar-header,
+html.theme-transitioning .workspace,
+html.theme-transitioning .tab-bar,
+html.theme-transitioning .note-toolbar,
+html.theme-transitioning .editor-pane,
+html.theme-transitioning .markdown-editor,
+html.theme-transitioning .preview-pane,
+html.theme-transitioning .status-bar,
+html.theme-transitioning .inspector-tabs,
+html.theme-transitioning .mode-segment,
+html.theme-transitioning .modal-box,
+html.theme-transitioning .text-input {
+    transition: background-color 260ms var(--cn-ease-std),
+                color 260ms var(--cn-ease-std),
+                border-color 260ms var(--cn-ease-std),
+                box-shadow 260ms var(--cn-ease-std) !important;
+}
+
+@keyframes cnPanelIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes cnNoteEnter {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes cnCardIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cnTabIn {
+    from {
+        opacity: 0;
+        max-width: 0;
+        padding-left: 0;
+        padding-right: 0;
+        transform: scale(0.92);
+    }
+    to {
+        opacity: 1;
+        max-width: 210px;
+        transform: scale(1);
+    }
+}
+
+@keyframes cnPopIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cnPopOut {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.96);
+    }
+}
+
+@keyframes cnToastIn {
+    from {
+        opacity: 0;
+        transform: translateX(22px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes cnToastOut {
+    from {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(24px) scale(0.95);
+    }
+}
+
+@keyframes cnSpin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes cnDirtyPulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.55;
+        transform: scale(0.84);
+    }
+}
+
+@keyframes cnBadgeBump {
+    0% {
+        transform: scale(1);
+    }
+    45% {
+        transform: scale(1.25);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes cnHeadingPulse {
+    0% {
+        background: rgb(var(--gb-blue-accent) / 0.28);
+        box-shadow: 0 0 0 6px rgb(var(--gb-blue-accent) / 0.22);
+    }
+    100% {
+        background: transparent;
+        box-shadow: 0 0 0 6px transparent;
+    }
+}
+
+@keyframes cnCheckPop {
+    0% {
+        transform: scale(1);
+    }
+    45% {
+        transform: scale(1.26);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes cnEmptyFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-4px);
+    }
 }
 
 html, body {
@@ -75,6 +285,7 @@ button {
 }
 
 .ribbon-btn {
+    position: relative;
     width: 34px;
     height: 34px;
     display: inline-flex;
@@ -84,17 +295,41 @@ button {
     border-radius: 8px;
     background: transparent;
     color: rgb(var(--gb-fg-dark));
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    transition: background-color var(--cn-dur-fast) var(--cn-ease-std),
+                color var(--cn-dur-fast) var(--cn-ease-std),
+                border-color var(--cn-dur-fast) var(--cn-ease-std),
+                transform var(--cn-dur-fast) var(--cn-ease-out);
+}
+
+.ribbon-btn::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 50%;
+    width: 3px;
+    height: 18px;
+    border-radius: 0 3px 3px 0;
+    background: rgb(var(--gb-blue-accent));
+    transform: translateY(-50%) scaleY(0);
+    opacity: 0;
+    transition: transform var(--cn-dur-med) var(--cn-ease-spring),
+                opacity var(--cn-dur-fast) ease;
 }
 
 .ribbon-btn svg {
     width: 18px;
     height: 18px;
+    transition: transform var(--cn-dur-med) var(--cn-ease-out);
 }
 
 .ribbon-btn:hover {
     background: rgb(var(--gb-bg-light-1));
     color: rgb(var(--gb-fg-lightest));
+    transform: translateY(-1px);
+}
+
+.ribbon-btn:active {
+    transform: scale(0.92);
 }
 
 .ribbon-btn-active {
@@ -103,9 +338,34 @@ button {
     color: rgb(var(--gb-blue-accent));
 }
 
+.ribbon-btn-active::before {
+    transform: translateY(-50%) scaleY(1);
+    opacity: 1;
+}
+
+#ribbon-theme:hover svg {
+    transform: rotate(-16deg) scale(1.06);
+}
+
+#ribbon-graph:hover svg {
+    transform: scale(1.08);
+}
+
 /* --------------------------------------------------------------------------
    Sidebars & Resizers
    -------------------------------------------------------------------------- */
+
+.app-shell.resizing-active {
+    user-select: none;
+    cursor: col-resize;
+}
+
+.app-shell.resizing-active .sidebar,
+.app-shell.resizing-active .editor-pane,
+.app-shell.resizing-active .preview-pane,
+.app-shell.resizing-active .pane-resizer {
+    transition: none !important;
+}
 
 .sidebar {
     display: flex;
@@ -116,6 +376,14 @@ button {
     height: 100%;
     background: rgb(var(--gb-bg));
     overflow: hidden;
+    opacity: 1;
+    visibility: visible;
+    transition: width var(--cn-dur-med) var(--cn-ease-out),
+                min-width var(--cn-dur-med) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) var(--cn-ease-std),
+                border-color var(--cn-dur-med) var(--cn-ease-out),
+                visibility 0s;
+    will-change: width, opacity;
 }
 
 .sidebar-left {
@@ -129,21 +397,68 @@ button {
 }
 
 .sidebar-collapsed {
-    display: none !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    opacity: 0;
+    border-left-width: 0 !important;
+    border-right-width: 0 !important;
+    pointer-events: none;
+    visibility: hidden;
+    transition: width var(--cn-dur-med) var(--cn-ease-out),
+                min-width var(--cn-dur-med) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) var(--cn-ease-std),
+                border-color var(--cn-dur-med) var(--cn-ease-out),
+                visibility 0s linear var(--cn-dur-med);
 }
 
 .pane-resizer {
+    position: relative;
     width: 4px;
     flex-shrink: 0;
     cursor: col-resize;
     background: transparent;
-    transition: background-color 0.15s ease;
+    transition: background-color var(--cn-dur-fast) ease,
+                width var(--cn-dur-med) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) ease;
     z-index: 10;
+}
+
+.pane-resizer::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 2px;
+    height: 28px;
+    border-radius: 9999px;
+    background: rgb(var(--gb-blue-accent));
+    transform: translate(-50%, -50%) scaleY(0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--cn-dur-fast) ease,
+                transform var(--cn-dur-med) var(--cn-ease-out),
+                height var(--cn-dur-med) var(--cn-ease-out);
 }
 
 .pane-resizer:hover,
 .pane-resizer.resizing {
-    background: rgb(var(--gb-blue-accent) / 0.55);
+    background: rgb(var(--gb-blue-accent) / 0.35);
+}
+
+.pane-resizer:hover::after,
+.pane-resizer.resizing::after {
+    opacity: 1;
+    transform: translate(-50%, -50%) scaleY(1);
+}
+
+.pane-resizer.resizing::after {
+    height: 48px;
+}
+
+.pane-resizer.sidebar-collapsed {
+    width: 0 !important;
+    opacity: 0;
+    pointer-events: none;
 }
 
 .sidebar-header {
@@ -174,7 +489,9 @@ button {
     color: rgb(var(--gb-fg-lightest));
     font-size: 13px;
     font-weight: 700;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition: background-color var(--cn-dur-fast) ease,
+                border-color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .vault-switcher-btn:hover {
@@ -182,11 +499,20 @@ button {
     border-color: rgb(var(--gb-bg-light-2));
 }
 
+.vault-switcher-btn:active {
+    transform: scale(0.97);
+}
+
 .vault-logo {
     width: 18px;
     height: 18px;
     flex-shrink: 0;
     border-radius: 4px;
+    transition: transform var(--cn-dur-med) var(--cn-ease-out);
+}
+
+.vault-switcher-btn:hover .vault-logo {
+    transform: scale(1.08) rotate(-4deg);
 }
 
 .vault-name {
@@ -199,6 +525,11 @@ button {
     width: 13px;
     height: 13px;
     color: rgb(var(--gb-fg-dark));
+    transition: transform var(--cn-dur-med) var(--cn-ease-out);
+}
+
+.vault-switcher-btn.vault-switcher-open .icon-xs svg {
+    transform: rotate(180deg);
 }
 
 .sidebar-actions {
@@ -218,7 +549,10 @@ button {
     border-radius: 6px;
     background: transparent;
     color: rgb(var(--gb-fg-dark));
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease,
+                border-color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .icon-btn svg {
@@ -229,6 +563,20 @@ button {
 .icon-btn:hover:not(:disabled) {
     background: rgb(var(--gb-bg-light-1));
     color: rgb(var(--gb-fg-lightest));
+}
+
+.icon-btn:active:not(:disabled) {
+    transform: scale(0.9);
+}
+
+.icon-btn-active {
+    color: rgb(var(--gb-blue-accent));
+    background: rgb(var(--gb-blue-accent) / 0.14);
+    border-color: rgb(var(--gb-blue-accent) / 0.35);
+}
+
+.icon-btn.icon-spin svg {
+    animation: cnSpin 520ms var(--cn-ease-out);
 }
 
 .icon-btn:disabled {
@@ -245,6 +593,7 @@ button {
 
 .sidebar-panel-active {
     display: flex;
+    animation: cnPanelIn var(--cn-dur-med) var(--cn-ease-out);
 }
 
 .filter-row {
@@ -277,11 +626,14 @@ button {
     color: rgb(var(--gb-fg-light));
     font-size: 12px;
     outline: none;
-    transition: border-color 0.15s ease;
+    transition: border-color var(--cn-dur-fast) ease,
+                box-shadow var(--cn-dur-fast) ease,
+                background-color var(--cn-dur-fast) ease;
 }
 
 .text-input:focus {
     border-color: rgb(var(--gb-blue-accent));
+    box-shadow: 0 0 0 2px rgb(var(--gb-blue-accent) / 0.22);
 }
 
 .text-input::placeholder {
@@ -297,6 +649,7 @@ button {
 }
 
 .tree-row {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -306,18 +659,45 @@ button {
     font-size: 13px;
     cursor: pointer;
     user-select: none;
-    transition: background-color 0.12s ease, color 0.12s ease;
+    transition: background-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
+}
+
+.tree-row::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 2.5px;
+    border-radius: 9999px;
+    background: rgb(var(--gb-blue-accent));
+    opacity: 0;
+    transform: scaleY(0.3);
+    transition: opacity var(--cn-dur-fast) ease,
+                transform var(--cn-dur-med) var(--cn-ease-spring);
 }
 
 .tree-row:hover {
     background: rgb(var(--gb-bg-light-1));
     color: rgb(var(--gb-fg-lightest));
+    transform: translateX(2px);
+}
+
+.tree-row:active {
+    transform: translateX(2px) scale(0.985);
 }
 
 .tree-row-active {
     background: rgb(var(--gb-blue-accent) / 0.18);
     color: rgb(var(--gb-fg-lightest));
     font-weight: 600;
+}
+
+.tree-row-active::before {
+    opacity: 1;
+    transform: scaleY(1);
 }
 
 .tree-chevron {
@@ -328,7 +708,7 @@ button {
     justify-content: center;
     flex-shrink: 0;
     color: rgb(var(--gb-fg-dark));
-    transition: transform 0.15s ease;
+    transition: transform var(--cn-dur-med) var(--cn-ease-out);
 }
 
 .tree-chevron svg {
@@ -340,14 +720,11 @@ button {
     transform: rotate(-90deg);
 }
 
-.tree-folder-collapsed > .tree-children {
-    display: none;
-}
-
 .tree-icon {
     display: inline-flex;
     flex-shrink: 0;
     color: rgb(var(--gb-aqua-accent));
+    transition: color var(--cn-dur-fast) ease, transform var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .tree-icon-file {
@@ -373,6 +750,7 @@ button {
 
 .tree-row-more {
     opacity: 0;
+    transform: scale(0.88);
     width: 22px;
     height: 22px;
     display: inline-flex;
@@ -383,10 +761,16 @@ button {
     background: transparent;
     color: rgb(var(--gb-fg-dark));
     flex-shrink: 0;
+    transition: opacity var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out),
+                background-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease;
 }
 
-.tree-row:hover .tree-row-more {
+.tree-row:hover .tree-row-more,
+.tree-row:focus-within .tree-row-more {
     opacity: 1;
+    transform: scale(1);
 }
 
 .tree-row-more:hover {
@@ -400,9 +784,27 @@ button {
 }
 
 .tree-children {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
     margin-left: 11px;
     padding-left: 8px;
     border-left: 1px solid rgb(var(--gb-bg-light-1));
+    transition: grid-template-rows var(--cn-dur-med) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) var(--cn-ease-std),
+                border-color var(--cn-dur-fast) ease;
+}
+
+.tree-children-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.tree-folder-collapsed > .tree-children {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    border-left-color: transparent;
+    pointer-events: none;
 }
 
 .tree-empty {
@@ -462,6 +864,13 @@ button {
     border-radius: 7px;
     background: rgb(var(--gb-bg-darkest));
     overflow: hidden;
+    animation: cnCardIn var(--cn-dur-med) var(--cn-ease-out) both;
+    animation-delay: var(--cn-stagger, 0ms);
+    transition: border-color var(--cn-dur-fast) ease;
+}
+
+.search-file-card:hover {
+    border-color: rgb(var(--gb-bg-light-3));
 }
 
 .search-file-head {
@@ -475,6 +884,7 @@ button {
     justify-content: space-between;
     align-items: center;
     gap: 6px;
+    transition: color var(--cn-dur-fast) ease, background-color var(--cn-dur-fast) ease;
 }
 
 .search-file-head:hover {
@@ -492,11 +902,15 @@ button {
     text-align: left;
     font-size: 11px;
     color: rgb(var(--gb-fg-medium));
+    transition: background-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease,
+                padding-left var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .search-match-item:hover {
     background: rgb(var(--gb-bg));
     color: rgb(var(--gb-fg-lightest));
+    padding-left: 12px;
 }
 
 .search-line-num {
@@ -516,6 +930,13 @@ button {
     border-radius: 7px;
     background: rgb(var(--gb-bg-darkest));
     overflow: hidden;
+    animation: cnCardIn var(--cn-dur-med) var(--cn-ease-out) both;
+    animation-delay: var(--cn-stagger, 0ms);
+    transition: border-color var(--cn-dur-fast) ease;
+}
+
+.tag-group:hover {
+    border-color: rgb(var(--gb-bg-light-3));
 }
 
 .tag-group-head {
@@ -523,6 +944,7 @@ button {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     padding: 7px 10px;
     border: none;
     background: transparent;
@@ -530,16 +952,60 @@ button {
     font-size: 12px;
     font-weight: 700;
     text-align: left;
+    transition: background-color var(--cn-dur-fast) ease;
 }
 
 .tag-group-head:hover {
     background: rgb(var(--gb-bg-light-1));
 }
 
+.tag-group-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tag-group-chevron {
+    display: inline-flex;
+    color: rgb(var(--gb-fg-dark));
+    transform: rotate(-90deg);
+    transition: transform var(--cn-dur-med) var(--cn-ease-out);
+}
+
+.tag-group-chevron svg {
+    width: 12px;
+    height: 12px;
+}
+
+.tag-group.tag-group-open .tag-group-chevron {
+    transform: rotate(0deg);
+}
+
 .tag-note-list {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    border-top: 1px solid transparent;
+    transition: grid-template-rows var(--cn-dur-med) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) ease,
+                border-color var(--cn-dur-fast) ease;
+}
+
+.tag-group.tag-group-open .tag-note-list {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    border-top-color: rgb(var(--gb-bg-light-1));
+}
+
+.tag-note-list-inner {
+    overflow: hidden;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    border-top: 1px solid rgb(var(--gb-bg-light-1));
 }
 
 .tag-note-btn {
@@ -552,11 +1018,15 @@ button {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    transition: background-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease,
+                padding-left var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .tag-note-btn:hover {
     background: rgb(var(--gb-bg));
     color: rgb(var(--gb-fg-lightest));
+    padding-left: 14px;
 }
 
 /* --------------------------------------------------------------------------
@@ -603,6 +1073,7 @@ button {
 }
 
 .note-tab {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -618,7 +1089,26 @@ button {
     flex-shrink: 0;
     cursor: pointer;
     user-select: none;
-    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    transition: background-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease,
+                border-color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) ease;
+}
+
+.note-tab::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 1px;
+    height: 2px;
+    border-radius: 9999px;
+    background: rgb(var(--gb-blue-accent));
+    transform: scaleX(0);
+    opacity: 0;
+    transition: transform var(--cn-dur-med) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) ease;
 }
 
 .note-tab:hover {
@@ -630,6 +1120,31 @@ button {
     background: rgb(var(--gb-bg));
     border-color: rgb(var(--gb-bg-light-2));
     color: rgb(var(--gb-fg-lightest));
+}
+
+.note-tab-active::after {
+    transform: scaleX(1);
+    opacity: 1;
+}
+
+.note-tab-enter {
+    animation: cnTabIn var(--cn-dur-med) var(--cn-ease-out);
+}
+
+.note-tab-closing {
+    max-width: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-left: -4px;
+    opacity: 0;
+    transform: scale(0.9);
+    overflow: hidden;
+    pointer-events: none;
+    transition: max-width 150ms var(--cn-ease-out),
+                padding 150ms var(--cn-ease-out),
+                margin 150ms var(--cn-ease-out),
+                opacity 120ms ease,
+                transform 150ms var(--cn-ease-out);
 }
 
 .note-tab-title {
@@ -644,6 +1159,7 @@ button {
     border-radius: 9999px;
     background: rgb(var(--gb-yellow-accent));
     flex-shrink: 0;
+    animation: cnDirtyPulse 2.2s ease-in-out infinite;
 }
 
 .note-tab-close {
@@ -657,11 +1173,19 @@ button {
     background: transparent;
     color: rgb(var(--gb-fg-dark));
     padding: 0;
+    transition: background-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .note-tab-close:hover {
     background: rgb(var(--gb-bg-light-2));
     color: rgb(var(--gb-red-accent));
+    transform: scale(1.1);
+}
+
+.note-tab-close:active {
+    transform: scale(0.9);
 }
 
 .note-tab-close svg {
@@ -702,6 +1226,10 @@ button {
     color: rgb(var(--gb-fg-lightest));
 }
 
+.note-breadcrumb-swap {
+    animation: cnNoteEnter var(--cn-dur-med) var(--cn-ease-out);
+}
+
 .toolbar-controls {
     display: flex;
     align-items: center;
@@ -710,6 +1238,7 @@ button {
 }
 
 .mode-segment {
+    position: relative;
     display: inline-flex;
     padding: 2px;
     border-radius: 7px;
@@ -717,7 +1246,33 @@ button {
     border: 1px solid rgb(var(--gb-bg-light-2));
 }
 
+.mode-segment-indicator {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 0;
+    border-radius: 5px;
+    background: rgb(var(--gb-blue));
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    will-change: transform, width;
+    transition: transform var(--cn-dur-med) var(--cn-ease-out),
+                width var(--cn-dur-med) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) ease;
+}
+
+.mode-segment-indicator.indicator-ready {
+    opacity: 1;
+}
+
+.mode-segment-indicator.indicator-no-anim {
+    transition: none !important;
+}
+
 .mode-btn {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -728,7 +1283,8 @@ button {
     color: rgb(var(--gb-fg-dark));
     font-size: 11px;
     font-weight: 700;
-    transition: background-color 0.12s ease, color 0.12s ease;
+    transition: color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .mode-btn svg {
@@ -740,8 +1296,15 @@ button {
     color: rgb(var(--gb-fg-lightest));
 }
 
-.mode-btn-active {
+.mode-btn:active {
+    transform: scale(0.95);
+}
+
+.mode-segment:not(.mode-segment-ready) .mode-btn-active {
     background: rgb(var(--gb-blue));
+}
+
+.mode-btn-active {
     color: rgb(var(--gb-bg-darkest));
 }
 
@@ -760,7 +1323,11 @@ button {
     color: rgb(var(--gb-fg-light));
     font-size: 11px;
     font-weight: 700;
-    transition: background-color 0.12s ease, border-color 0.12s ease;
+    transition: background-color var(--cn-dur-fast) ease,
+                border-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out),
+                box-shadow var(--cn-dur-med) var(--cn-ease-out);
 }
 
 .tool-btn svg {
@@ -771,6 +1338,17 @@ button {
 .tool-btn:hover {
     background: rgb(var(--gb-bg-light-1));
     border-color: rgb(var(--gb-blue-accent));
+}
+
+.tool-btn:active {
+    transform: scale(0.95);
+}
+
+.tool-btn-saved {
+    border-color: rgb(var(--gb-green-accent)) !important;
+    background: rgb(var(--gb-green-accent) / 0.16) !important;
+    color: rgb(var(--gb-green-accent)) !important;
+    box-shadow: 0 0 0 2px rgb(var(--gb-green-accent) / 0.2);
 }
 
 /* --------------------------------------------------------------------------
@@ -795,22 +1373,47 @@ button {
     display: none;
 }
 
-.workspace-main.mode-edit .preview-pane,
-.workspace-main.mode-edit .split-resizer {
-    display: none;
+.workspace-main.mode-edit .split-resizer,
+.workspace-main.mode-read .split-resizer {
+    width: 0;
+    opacity: 0;
+    pointer-events: none;
 }
 
 .workspace-main.mode-edit .editor-pane {
     width: 100% !important;
+    min-width: 0;
 }
 
-.workspace-main.mode-read .editor-pane,
-.workspace-main.mode-read .split-resizer {
-    display: none;
+.workspace-main.mode-edit .preview-pane {
+    min-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    visibility: hidden;
+    transition: min-width var(--cn-dur-med) var(--cn-ease-out),
+                padding-left var(--cn-dur-med) var(--cn-ease-out),
+                padding-right var(--cn-dur-med) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) var(--cn-ease-std),
+                visibility 0s linear var(--cn-dur-med);
+}
+
+.workspace-main.mode-read .editor-pane {
+    width: 0 !important;
+    min-width: 0;
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition: width var(--cn-dur-med) var(--cn-ease-out),
+                min-width var(--cn-dur-med) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) var(--cn-ease-std),
+                visibility 0s linear var(--cn-dur-med);
 }
 
 .workspace-main.mode-read .preview-pane {
-    width: 100% !important;
+    min-width: 0;
 }
 
 .empty-state {
@@ -823,12 +1426,20 @@ button {
     padding: 32px;
     text-align: center;
     color: rgb(var(--gb-fg-dark));
+    animation: cnPanelIn var(--cn-dur-slow) var(--cn-ease-out);
 }
 
 .empty-logo {
     width: 58px;
     height: 58px;
-    opacity: 0.9;
+    opacity: 0.92;
+    animation: cnEmptyFloat 4.2s ease-in-out infinite;
+    transition: transform var(--cn-dur-med) var(--cn-ease-spring), opacity var(--cn-dur-fast) ease;
+}
+
+.empty-logo:hover {
+    transform: scale(1.08) rotate(-4deg);
+    opacity: 1;
 }
 
 .empty-state h1 {
@@ -861,7 +1472,22 @@ button {
     font-size: 13px;
     font-weight: 700;
     border: 1px solid transparent;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition: background-color var(--cn-dur-fast) ease,
+                border-color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out),
+                box-shadow var(--cn-dur-med) var(--cn-ease-out);
+}
+
+.btn-primary:hover,
+.btn-secondary:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--gb-shadow-md);
+}
+
+.btn-primary:active,
+.btn-secondary:active {
+    transform: translateY(0) scale(0.97);
+    box-shadow: none;
 }
 
 .btn-primary svg,
@@ -902,10 +1528,18 @@ button {
     position: relative;
     width: 50%;
     min-width: 220px;
+    flex-shrink: 0;
     height: 100%;
     display: flex;
     flex-direction: column;
     background: rgb(var(--gb-bg-darkest));
+    opacity: 1;
+    overflow: hidden;
+    visibility: visible;
+    transition: width var(--cn-dur-med) var(--cn-ease-out),
+                min-width var(--cn-dur-med) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) var(--cn-ease-std),
+                visibility 0s;
 }
 
 .markdown-editor {
@@ -929,17 +1563,28 @@ button {
 }
 
 .preview-pane {
-    flex: 1;
+    flex: 1 1 0%;
     min-width: 220px;
     height: 100%;
     overflow-y: auto;
     background: rgb(var(--gb-bg));
     padding: 26px 36px 96px;
+    opacity: 1;
+    visibility: visible;
+    transition: min-width var(--cn-dur-med) var(--cn-ease-out),
+                padding-left var(--cn-dur-med) var(--cn-ease-out),
+                padding-right var(--cn-dur-med) var(--cn-ease-out),
+                opacity var(--cn-dur-fast) var(--cn-ease-std),
+                visibility 0s;
 }
 
 .markdown-preview {
     max-width: 820px;
     margin: 0 auto;
+}
+
+.note-content-enter {
+    animation: cnNoteEnter var(--cn-dur-med) var(--cn-ease-out);
 }
 
 /* Wikilink Autocomplete Popup */
@@ -955,6 +1600,16 @@ button {
     border-radius: 8px;
     box-shadow: var(--gb-shadow-lg);
     padding: 4px;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+    transform-origin: top left;
+    transition: opacity var(--cn-dur-fast) var(--cn-ease-out),
+                transform var(--cn-dur-fast) var(--cn-ease-out);
+}
+
+.wikilink-suggest.suggest-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
 }
 
 .suggest-item {
@@ -968,6 +1623,9 @@ button {
     background: transparent;
     text-align: left;
     color: rgb(var(--gb-fg-light));
+    transition: background-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .suggest-item:hover,
@@ -1095,6 +1753,11 @@ button {
     gap: 8px;
 }
 
+.prose .obs-heading-highlight {
+    border-radius: 6px;
+    animation: cnHeadingPulse 1.05s var(--cn-ease-out);
+}
+
 .prose input.obs-task-checkbox {
     margin-top: 5px;
     width: 15px;
@@ -1102,6 +1765,15 @@ button {
     accent-color: rgb(var(--gb-aqua-accent));
     cursor: pointer;
     flex-shrink: 0;
+    transition: transform var(--cn-dur-fast) var(--cn-ease-spring);
+}
+
+.prose input.obs-task-checkbox:hover {
+    transform: scale(1.12);
+}
+
+.prose input.obs-task-checkbox:checked {
+    animation: cnCheckPop 260ms var(--cn-ease-spring);
 }
 
 .prose code {
@@ -1259,12 +1931,16 @@ button {
     color: rgb(var(--gb-aqua-accent)) !important;
     text-decoration: none !important;
     border-bottom: 1px solid rgb(var(--gb-aqua-accent) / 0.5);
-    padding-bottom: 1px;
+    border-radius: 3px;
+    padding: 0 2px 1px;
     cursor: pointer;
+    transition: background-color var(--cn-dur-fast) ease,
+                border-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease;
 }
 
 .obs-wikilink:hover {
-    background: rgb(var(--gb-aqua-accent) / 0.14);
+    background: rgb(var(--gb-aqua-accent) / 0.16);
     border-bottom-color: rgb(var(--gb-aqua-accent));
 }
 
@@ -1287,10 +1963,23 @@ button {
     font-weight: 600;
     line-height: 1.4;
     cursor: pointer;
+    transition: background-color var(--cn-dur-fast) ease,
+                border-color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .obs-tag:hover {
     background: rgb(var(--gb-purple-accent) / 0.25);
+    border-color: rgb(var(--gb-purple-accent) / 0.75);
+    transform: translateY(-1px);
+}
+
+.obs-tag:active {
+    transform: scale(0.94);
+}
+
+.cb-btn-ok {
+    animation: cnBadgeBump 260ms var(--cn-ease-spring);
 }
 
 .obs-external-link::after {
@@ -1342,6 +2031,10 @@ button {
     font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
+    transition: background-color var(--cn-dur-fast) ease,
+                border-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .inspector-tab svg {
@@ -1352,6 +2045,10 @@ button {
 .inspector-tab:hover {
     background: rgb(var(--gb-bg-light-1));
     color: rgb(var(--gb-fg-light));
+}
+
+.inspector-tab:active {
+    transform: scale(0.96);
 }
 
 .inspector-tab-active {
@@ -1368,6 +2065,12 @@ button {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 10px;
     color: rgb(var(--gb-aqua-accent));
+    display: inline-block;
+    transition: transform var(--cn-dur-fast) var(--cn-ease-spring), color var(--cn-dur-fast) ease;
+}
+
+.count-badge.badge-bump {
+    animation: cnBadgeBump 300ms var(--cn-ease-spring);
 }
 
 .inspector-panel {
@@ -1381,6 +2084,7 @@ button {
 
 .inspector-panel-active {
     display: flex;
+    animation: cnPanelIn var(--cn-dur-med) var(--cn-ease-out);
 }
 
 .outline-item {
@@ -1395,11 +2099,15 @@ button {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    transition: background-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .outline-item:hover {
     background: rgb(var(--gb-bg-light-1));
     color: rgb(var(--gb-fg-lightest));
+    transform: translateX(3px);
 }
 
 .link-card {
@@ -1412,12 +2120,21 @@ button {
     background: rgb(var(--gb-bg-darkest));
     text-align: left;
     cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    animation: cnCardIn var(--cn-dur-med) var(--cn-ease-out) both;
+    animation-delay: var(--cn-stagger, 0ms);
+    transition: border-color var(--cn-dur-fast) ease,
+                background-color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .link-card:hover {
     border-color: rgb(var(--gb-blue-accent));
     background: rgb(var(--gb-bg-light-1));
+    transform: translateY(-1px);
+}
+
+.link-card:active {
+    transform: translateY(0) scale(0.985);
 }
 
 .link-card-title {
@@ -1477,9 +2194,18 @@ button {
     white-space: nowrap;
 }
 
+.status-item {
+    transition: color var(--cn-dur-med) ease;
+}
+
+.status-saved-flash {
+    color: rgb(var(--gb-green-accent));
+}
+
 .status-clickable {
     cursor: pointer;
     color: rgb(var(--gb-blue-accent));
+    transition: color var(--cn-dur-fast) ease;
 }
 
 .status-clickable:hover {
@@ -1510,6 +2236,16 @@ button {
    Modals, Quick Switcher, Graph & Toasts
    -------------------------------------------------------------------------- */
 
+.popup-menu {
+    transform-origin: top left;
+    animation: cnPopIn var(--cn-dur-fast) var(--cn-ease-out) forwards;
+}
+
+.popup-menu.popup-menu-closing {
+    animation: cnPopOut 110ms var(--cn-ease-std) forwards;
+    pointer-events: none;
+}
+
 .modal-overlay {
     position: fixed;
     inset: 0;
@@ -1517,9 +2253,19 @@ button {
     display: flex;
     align-items: center;
     justify-content: center;
+    background: rgba(0, 0, 0, 0);
+    backdrop-filter: blur(0px);
+    opacity: 0;
+    padding: 16px;
+    transition: opacity var(--cn-dur-med) var(--cn-ease-out),
+                background-color var(--cn-dur-med) var(--cn-ease-out),
+                backdrop-filter var(--cn-dur-med) var(--cn-ease-out);
+}
+
+.modal-overlay.modal-open {
+    opacity: 1;
     background: rgba(0, 0, 0, 0.62);
     backdrop-filter: blur(4px);
-    padding: 16px;
 }
 
 .modal-box {
@@ -1531,6 +2277,16 @@ button {
     flex-direction: column;
     overflow: hidden;
     max-width: 100%;
+    opacity: 0;
+    transform: translateY(12px) scale(0.965);
+    transition: opacity var(--cn-dur-med) var(--cn-ease-out),
+                transform var(--cn-dur-med) var(--cn-ease-out);
+    will-change: transform, opacity;
+}
+
+.modal-overlay.modal-open .modal-box {
+    opacity: 1;
+    transform: translateY(0) scale(1);
 }
 
 .modal-switcher {
@@ -1595,6 +2351,12 @@ button {
     border-radius: 7px;
     background: transparent;
     text-align: left;
+    transition: background-color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
+}
+
+.switcher-item:active {
+    transform: scale(0.99);
 }
 
 .switcher-item:hover,
@@ -1760,6 +2522,18 @@ button {
     color: rgb(var(--gb-fg-lightest));
     font-size: 12px;
     box-shadow: var(--gb-shadow-lg);
+    animation: cnToastIn var(--cn-dur-med) var(--cn-ease-out) forwards;
+    transition: transform var(--cn-dur-fast) var(--cn-ease-out),
+                border-color var(--cn-dur-fast) ease;
+}
+
+.toast:hover {
+    transform: translateY(-1px);
+}
+
+.toast.toast-exit {
+    animation: cnToastOut 180ms var(--cn-ease-std) forwards;
+    pointer-events: none;
 }
 
 .toast-warn {
@@ -1779,9 +2553,25 @@ button {
     font-size: 11px;
     font-weight: 700;
     flex-shrink: 0;
+    transition: background-color var(--cn-dur-fast) ease,
+                color var(--cn-dur-fast) ease,
+                transform var(--cn-dur-fast) var(--cn-ease-out);
 }
 
 .toast-action:hover {
     background: rgb(var(--gb-blue-accent) / 0.3);
     color: rgb(var(--gb-fg-lightest));
+}
+
+.toast-action:active {
+    transform: scale(0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

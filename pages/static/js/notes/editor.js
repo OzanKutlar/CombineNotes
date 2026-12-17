@@ -11,10 +11,12 @@
 import { state, getActiveNote } from './state.js';
 
 const MAX_SUGGESTIONS = 12;
+const SUGGEST_CLOSE_MS = 150;
 
 let suggestMatches = [];
 let suggestIndex = 0;
 let suggestAnchorStart = -1;
+let suggestCloseTimer = null;
 let editorCallbacks = null;
 let syncingScroll = false;
 
@@ -99,9 +101,16 @@ function handleSmartEnter(textarea) {
 
 export function hideWikilinkSuggest() {
     const box = document.getElementById('wikilink-suggest');
-    if (box) box.classList.add('hidden');
     suggestMatches = [];
     suggestAnchorStart = -1;
+    if (!box || box.classList.contains('hidden')) return;
+    box.classList.remove('suggest-open');
+    clearTimeout(suggestCloseTimer);
+    suggestCloseTimer = setTimeout(() => {
+        if (!box.classList.contains('suggest-open')) {
+            box.classList.add('hidden');
+        }
+    }, SUGGEST_CLOSE_MS);
 }
 
 function renderWikilinkSuggest(textarea) {
@@ -111,6 +120,7 @@ function renderWikilinkSuggest(textarea) {
         hideWikilinkSuggest();
         return;
     }
+    clearTimeout(suggestCloseTimer);
     box.innerHTML = '';
     suggestMatches.forEach((file, idx) => {
         const btn = document.createElement('button');
@@ -133,7 +143,15 @@ function renderWikilinkSuggest(textarea) {
     // Position near top-left of editor pane cleanly so it never clips off-screen.
     box.style.left = '28px';
     box.style.top = '18px';
-    box.classList.remove('hidden');
+    if (box.classList.contains('hidden')) {
+        box.classList.remove('hidden');
+        void box.offsetWidth;
+    }
+    box.classList.add('suggest-open');
+    const activeItem = box.querySelector('.suggest-item-active');
+    if (activeItem) {
+        activeItem.scrollIntoView({ block: 'nearest' });
+    }
 }
 
 function insertSuggestion(textarea, file) {
