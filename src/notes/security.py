@@ -75,7 +75,8 @@ def harden_qt_environment(app_name='CombineNotes'):
         if flag not in kept:
             kept.append(flag)
     os.environ[CHROMIUM_FLAGS_ENV] = ' '.join(kept)
-    return [sys.argv[0] if sys.argv else app_name]
+    clean_name = str(app_name).strip() if app_name else ''
+    return [clean_name or (sys.argv[0] if sys.argv else 'CombineNotes')]
 
 
 def inspect_vendor_assets(static_dir):

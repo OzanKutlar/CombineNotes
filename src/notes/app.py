@@ -4,16 +4,17 @@ No listening sockets, no HTTP server, and no outbound network requests.
 A QWebEngineUrlRequestInterceptor hard-blocks every request that is not
 app://notes, data:, or blob: before it can leave Chromium.
 """
-import ctypes
 import os
 from pathlib import Path
 import signal
 import sys
+import tempfile
 from urllib.parse import unquote
 
 from PySide6.QtCore import (
     QBuffer,
     QByteArray,
+    QCoreApplication,
     QFile,
     QIODevice,
     QRectF,
@@ -37,6 +38,12 @@ from PySide6.QtWidgets import QApplication, QMainWindow
 
 from src.desktop.assets import guess_mime, read_asset, resolve_page_file
 from src.notes.bridge import NotesBridge
+from src.notes.platform_identity import (
+    apply_macos_menu_bar_title,
+    apply_pre_qt_identity,
+    apply_windows_window_identity,
+    build_ico_bytes,
+)
 from src.notes.security import (
     APP_HOST,
     APP_SCHEME,
@@ -63,6 +70,7 @@ OPTIONAL_VENDOR_STUB = b'/* optional local vendor script not installed */\n'
 
 PROFILE_NAME = 'combine-notes-offline'
 PROFILE_DIR = APP_DIR / 'notes-profile'
+WINDOWS_ICO_PATH = APP_DIR / 'CombineNotes.ico'
 WINDOW_SIZE = (1460, 920)
 PAGE_ATTRIBUTES = (
     'JavascriptCanAccessClipboard',
@@ -74,16 +82,7 @@ INTERRUPT_EXIT_CODE = 130
 INTERRUPT_SIGNALS = ('SIGINT', 'SIGTERM', 'SIGBREAK')
 
 
-def _set_windows_app_id():
-    if sys.platform != 'win32':
-        return
-    try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
-    except (AttributeError, OSError):
-        pass
-
-
-def _render_svg_pixmap(renderer, size):
+def _render_svg_image(renderer, size):
     image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
@@ -93,7 +92,64 @@ def _render_svg_pixmap(renderer, size):
         renderer.render(painter, QRectF(0, 0, size, size))
     finally:
         painter.end()
-    return QPixmap.fromImage(image)
+    return image
+
+
+def _render_svg_pixmap(renderer, size):
+    return QPixmap.fromImage(_render_svg_image(renderer, size))
+
+
+def _ensure_windows_ico(svg_path=APP_ICON_PATH, ico_path=WINDOWS_ICO_PATH):
+    if sys.platform != 'win32' or not svg_path or not svg_path.is_file():
+        return ''
+    try:
+        if ico_path.is_file() and ico_path.stat().st_mtime >= svg_path.stat().st_mtime:
+            return str(ico_path)
+    except OSError:
+        pass
+    try:
+        from PySide6.QtSvg import QSvgRenderer
+        renderer = QSvgRenderer(str(svg_path))
+        if not renderer.isValid():
+            return ''
+        frames = []
+        for size in APP_ICON_SIZES:
+            image = _render_svg_image(renderer, size)
+            buf = QBuffer()
+            if buf.open(QIODevice.OpenModeFlag.WriteOnly):
+                try:
+                    if image.save(buf, 'PNG'):
+                        frames.append((size, bytes(buf.data().data())))
+                finally:
+                    buf.close()
+        ico_bytes = build_ico_bytes(frames)
+        if not ico_bytes:
+            return ''
+        ico_path.parent.mkdir(parents=True, exist_ok=True)
+        handle, tmp_path = tempfile.mkstemp(prefix='CombineNotes.', suffix='.ico.tmp', dir=str(ico_path.parent))
+        try:
+            with os.fdopen(handle, 'wb') as f:
+                f.write(ico_bytes)
+            os.replace(tmp_path, ico_path)
+        except OSError:
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+            return ''
+        return str(ico_path)
+    except Exception:
+        return ''
+
+
+def _windows_relaunch_command():
+    exe = Path(sys.executable)
+    if exe.name.lower() == 'python.exe':
+        pythonw = exe.with_name('pythonw.exe')
+        if pythonw.is_file():
+            exe = pythonw
+    script = PROJECT_ROOT / 'main.py'
+    return f'"{exe}" "{script}"'
 
 
 def _load_app_icon(path=APP_ICON_PATH):
@@ -232,8 +288,10 @@ class NotesPage(QWebEnginePage):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, profile, bridge, icon=None, verbose=False):
+    def __init__(self, profile, bridge, icon=None, ico_path='', verbose=False):
         super().__init__()
+        self._ico_path = ico_path
+        self._native_identity_applied = False
         self.setWindowTitle(f'{APP_NAME} (Offline)')
         self.resize(*WINDOW_SIZE)
         window_icon = icon if icon is not None else _load_app_icon()
@@ -248,6 +306,22 @@ class MainWindow(QMainWindow):
         self._view.setPage(self._page)
         self.setCentralWidget(self._view)
         self._view.load(QUrl(START_URL))
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._native_identity_applied:
+            return
+        self._native_identity_applied = True
+        if sys.platform == 'win32':
+            apply_windows_window_identity(
+                int(self.winId()),
+                app_id=APP_USER_MODEL_ID,
+                display_name=APP_NAME,
+                relaunch_command=_windows_relaunch_command(),
+                icon_path=f'{self._ico_path},0' if self._ico_path else '',
+            )
+        elif sys.platform == 'darwin':
+            QTimer.singleShot(0, lambda: apply_macos_menu_bar_title(APP_NAME))
 
     def _sync_title(self, title):
         clean = title.strip() if isinstance(title, str) else ''
@@ -328,8 +402,10 @@ def _dispose(window):
 def run_notes(vault_path=None, verbose=False):
     """Launches the completely offline CombineNotes window and blocks until closed."""
     qt_argv = harden_qt_environment(APP_NAME)
-    _set_windows_app_id()
+    apply_pre_qt_identity(APP_NAME, windows_app_id=APP_USER_MODEL_ID)
     _register_scheme()
+    QCoreApplication.setApplicationName(APP_NAME)
+    QApplication.setApplicationDisplayName(APP_NAME)
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QApplication(qt_argv)
     app.setApplicationName(APP_NAME)
@@ -338,13 +414,14 @@ def run_notes(vault_path=None, verbose=False):
     icon = _load_app_icon()
     if not icon.isNull():
         app.setWindowIcon(icon)
+    ico_path = _ensure_windows_ico()
 
     window_ref = [None]
     bridge = NotesBridge(initial_vault=vault_path, window_getter=lambda: window_ref[0], parent=app)
     guard = None
     try:
         profile = _build_profile(app, bridge, verbose=verbose)
-        window = MainWindow(profile, bridge, icon=icon, verbose=verbose)
+        window = MainWindow(profile, bridge, icon=icon, ico_path=ico_path, verbose=verbose)
         window_ref[0] = window
         window.show()
         guard = _InterruptGuard(app)

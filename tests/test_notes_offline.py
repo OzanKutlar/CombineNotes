@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,7 @@ import time
 import unittest
 from unittest import mock
 
+from src.notes import platform_identity
 from src.notes.security import (
     OFFLINE_CHROMIUM_FLAGS,
     harden_qt_environment,
@@ -77,7 +79,7 @@ class OfflineSecurityPolicyTests(unittest.TestCase):
             'QTWEBENGINE_CHROMIUM_FLAGS': '--remote-debugging-port=9222 --enable-gpu',
         }, clear=False):
             argv = harden_qt_environment('CombineNotes')
-            self.assertEqual(len(argv), 1)
+            self.assertEqual(argv, ['CombineNotes'])
             self.assertNotIn('QTWEBENGINE_REMOTE_DEBUGGING', os.environ)
             flags = os.environ['QTWEBENGINE_CHROMIUM_FLAGS'].split()
             self.assertNotIn('--remote-debugging-port=9222', flags)
@@ -104,6 +106,7 @@ class OfflineSecurityPolicyTests(unittest.TestCase):
             'import sys\n'
             'import main\n'
             'import src.notes.security\n'
+            'import src.notes.platform_identity\n'
             'import src.notes.vault\n'
             'import src.desktop.assets\n'
             'forbidden = ("httpx", "fastapi", "uvicorn", "requests", "urllib.request", "http.client", "aiohttp")\n'
@@ -220,6 +223,35 @@ class LocalVaultTests(unittest.TestCase):
         self.assertEqual([h['text'] for h in meta['headings']], ['Real'])
         self.assertEqual(meta['tags'], ['ok'])
         self.assertEqual([w['target'] for w in meta['wikilinks']], ['Target'])
+
+
+class PlatformIdentityTests(unittest.TestCase):
+    def test_build_ico_bytes_produces_valid_multi_frame_ico(self):
+        frame16 = b'\x89PNG\r\n\x1a\nFRAME16'
+        frame256 = b'\x89PNG\r\n\x1a\nFRAME256DATA'
+        ico = platform_identity.build_ico_bytes([(16, frame16), (256, frame256)])
+        reserved, ico_type, count = struct.unpack_from('<HHH', ico, 0)
+        self.assertEqual((reserved, ico_type, count), (0, 1, 2))
+
+        w1, h1, _c1, _r1, _p1, bpp1, size1, off1 = struct.unpack_from('<BBBBHHII', ico, 6)
+        w2, h2, _c2, _r2, _p2, bpp2, size2, off2 = struct.unpack_from('<BBBBHHII', ico, 22)
+        self.assertEqual((w1, h1, bpp1, size1, off1), (16, 16, 32, len(frame16), 38))
+        self.assertEqual((w2, h2, bpp2, size2, off2), (0, 0, 32, len(frame256), 38 + len(frame16)))
+        self.assertEqual(ico[off1:off1 + size1], frame16)
+        self.assertEqual(ico[off2:off2 + size2], frame256)
+
+    def test_build_ico_bytes_rejects_empty_and_invalid_frames(self):
+        self.assertEqual(platform_identity.build_ico_bytes([]), b'')
+        self.assertEqual(platform_identity.build_ico_bytes([(0, b'x'), (512, b'y'), (32, b'')]), b'')
+
+    def test_platform_identity_helpers_are_safe_noops_on_other_platforms(self):
+        with mock.patch.object(platform_identity.sys, 'platform', 'plan9'):
+            self.assertFalse(platform_identity.apply_windows_app_id('CombineNotes.OfflineDesktop'))
+            self.assertFalse(platform_identity.apply_windows_window_identity(1234, 'id', 'CombineNotes'))
+            self.assertFalse(platform_identity.apply_macos_app_name('CombineNotes'))
+            self.assertFalse(platform_identity.apply_macos_menu_bar_title('CombineNotes'))
+            self.assertFalse(platform_identity.apply_linux_process_name('CombineNotes'))
+            self.assertFalse(platform_identity.apply_pre_qt_identity('CombineNotes', 'id'))
 
 
 @unittest.skipUnless(HAS_PYSIDE6, 'PySide6 is not installed')
